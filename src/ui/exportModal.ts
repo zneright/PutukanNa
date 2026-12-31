@@ -6,11 +6,6 @@ import {
   type ExportAudioMode,
   type ExportResult,
 } from '../export/mp4Exporter';
-import {
-  canShareVideoFiles,
-  copyTextReliable,
-  shareVideoFileToStories,
-} from '../export/socialShare';
 
 function escapeHtml(text: string): string {
   return text
@@ -34,8 +29,8 @@ export function openExportModal(config: GreetingConfig): void {
   overlay.className = 'modal-backdrop';
   overlay.innerHTML = `
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
-      <div class="modal-badge">📲 9:16 IG STORY / FB STORY / TIKTOK</div>
-      <h2 id="export-modal-title" class="modal-title">Story Video + Music 🎵</h2>
+      <div class="modal-badge">⬇ 9:16 VIDEO DOWNLOAD</div>
+      <h2 id="export-modal-title" class="modal-title">Download Video + Music 🎵</h2>
 
       <div id="export-setup-view">
         <div class="export-song-banner">
@@ -55,16 +50,6 @@ export function openExportModal(config: GreetingConfig): void {
               <span>Built-in ${songDef.bpm} BPM ${
                 songDef.musicStyle === 'hype' ? 'hype festival beat' : 'stadium anthem'
               } + fireworks — ready i-post agad!</span>
-            </span>
-          </button>
-
-          <button type="button" class="export-audio-opt" data-audio-mode="sfxOnly">
-            <span class="export-opt-emoji">🎆</span>
-            <span class="export-opt-text">
-              <strong>Fireworks SFX Only (IG / FB Music Sticker)</strong>
-              <span>Malinis na fireworks + torotot para ma-add ang official "${escapeHtml(
-                songDef.storySearchQuery
-              )}" sa IG/FB Story Music Sticker!</span>
             </span>
           </button>
 
@@ -106,11 +91,6 @@ export function openExportModal(config: GreetingConfig): void {
           <span id="export-pct-label">2%</span>
           <span>720×1280 • 30fps MP4</span>
         </div>
-        <div id="export-sticker-box" hidden>
-          <button type="button" class="export-copy-song-btn" id="export-copy-song-btn">
-            📋 Copy "${escapeHtml(songDef.storySearchQuery)}" para sa IG / FB Music Sticker
-          </button>
-        </div>
         <div class="modal-actions" id="export-modal-actions">
           <button type="button" class="btn btn-ghost" id="export-cancel-btn">Kanselahin</button>
         </div>
@@ -134,8 +114,6 @@ export function openExportModal(config: GreetingConfig): void {
   const statusEl = overlay.querySelector<HTMLElement>('#export-status-text')!;
   const fillEl = overlay.querySelector<HTMLElement>('#export-progress-fill')!;
   const pctEl = overlay.querySelector<HTMLElement>('#export-pct-label')!;
-  const stickerBox = overlay.querySelector<HTMLElement>('#export-sticker-box')!;
-  const copySongBtn = overlay.querySelector<HTMLButtonElement>('#export-copy-song-btn')!;
   const actionsEl = overlay.querySelector<HTMLElement>('#export-modal-actions')!;
   const cancelBtn = overlay.querySelector<HTMLButtonElement>('#export-cancel-btn')!;
 
@@ -177,13 +155,6 @@ export function openExportModal(config: GreetingConfig): void {
     setupErrEl.hidden = true;
   });
 
-  copySongBtn.addEventListener('click', async () => {
-    const ok = await copyTextReliable(songDef.storySearchQuery);
-    copySongBtn.textContent = ok
-      ? `✅ Copied "${songDef.storySearchQuery}" — paste sa IG/FB 🎵 Music Sticker!`
-      : `Search "${songDef.storySearchQuery}" sa IG/FB Music Sticker`;
-  });
-
   const runExport = async () => {
     if (selectedMode === 'customFile' && !customAudioFile) {
       setupErrEl.textContent = 'Pumili muna ng MP3, M4A, o WAV audio file sa taas.';
@@ -213,58 +184,25 @@ export function openExportModal(config: GreetingConfig): void {
 
       isRendering = false;
       lastResult = result;
-      const supportsNativeStoryShare = canShareVideoFiles();
-
-      // Auto-download on desktop; on mobile offer 1-tap Share to IG/FB Story right away!
-      if (!supportsNativeStoryShare) {
-        triggerBlobDownload(result.blob, result.filename);
-      }
+      triggerBlobDownload(result.blob, result.filename);
 
       const mb = (result.blob.size / (1024 * 1024)).toFixed(2);
       const songTip =
-        selectedMode === 'sfxOnly'
-          ? `Malinis na fireworks SFX! I-tap ang Copy button sa ibaba at i-paste sa 🎵 Music Sticker ng IG / FB Story para sa official "${songDef.storySearchQuery}"!`
-          : selectedMode === 'customFile'
-            ? 'Naka-mix na ang napiling kanta + fireworks sa loob ng 9:16 MP4! Ready i-post sa IG / FB Story! 🎵🎆'
-            : hasSelectedTrack
-              ? `May built-in ${songDef.bpm} BPM concert music + fireworks na! Pwede ring i-add ang official "${songDef.storySearchQuery}" sa IG/FB Story Music Sticker 🎵`
-              : 'Ready nang i-upload sa IG Story, FB Story, o TikTok! 🎆';
+        selectedMode === 'customFile'
+          ? 'Kasama sa video ang napili mong audio at fireworks. Pwede mo na itong i-upload sa Story. 🎵🎆'
+          : hasSelectedTrack
+            ? `Kasama sa video ang ${songDef.bpm} BPM concert music at fireworks. Pwede mo na itong i-upload sa Story. 🎵🎆`
+            : 'Kasama sa video ang fireworks audio. Pwede mo na itong i-upload sa Story. 🎆';
 
-      titleEl.textContent = 'Ready na para sa Story! 🎉';
+      titleEl.textContent = 'Ready na ang video! 🎉';
       fillEl.style.width = '100%';
       pctEl.textContent = '100%';
-      statusEl.textContent = `${result.filename} (${mb} MB). ${songTip}`;
+      statusEl.textContent = `${result.filename} (${mb} MB). Download started. If it did not save, tap Download Again. ${songTip}`;
 
-      if (hasSelectedTrack || selectedMode === 'sfxOnly') {
-        stickerBox.hidden = false;
-      }
-
-      actionsEl.innerHTML = supportsNativeStoryShare
-        ? `
-          <button type="button" class="btn btn-primary" id="export-story-share-btn">📲 Share to IG / FB Story</button>
-          <button type="button" class="btn btn-ghost" id="export-redownload-btn">⬇ Save MP4</button>
-          <button type="button" class="btn btn-ghost" id="export-close-btn">Isara</button>
-        `
-        : `
-          <button type="button" class="btn btn-primary" id="export-redownload-btn">⬇ I-download Ulit</button>
-          <button type="button" class="btn btn-ghost" id="export-close-btn">Isara</button>
-        `;
-
-      actionsEl
-        .querySelector<HTMLButtonElement>('#export-story-share-btn')
-        ?.addEventListener('click', async () => {
-          if (!lastResult) return;
-          const outcome = await shareVideoFileToStories(
-            lastResult.blob,
-            lastResult.filename,
-            config
-          );
-          if (outcome === 'unsupported') {
-            triggerBlobDownload(lastResult.blob, lastResult.filename);
-            statusEl.textContent =
-              'Na-save ang MP4! Buksan ang Instagram o Facebook Story para i-upload 📲';
-          }
-        });
+      actionsEl.innerHTML = `
+        <button type="button" class="btn btn-primary" id="export-redownload-btn">⬇ Download Again</button>
+        <button type="button" class="btn btn-ghost" id="export-close-btn">Isara</button>
+      `;
 
       actionsEl
         .querySelector<HTMLButtonElement>('#export-redownload-btn')

@@ -430,9 +430,10 @@ export class MusicController {
    */
   public waitForAudiblePlayback(maxWaitMs = 4500): Promise<boolean> {
     if (this.failed || this.mutedByUser) return Promise.resolve(false);
+    const player = this.player;
+    if (!player) return Promise.resolve(false);
 
     return new Promise<boolean>((resolve) => {
-      const startMs = performance.now();
       let baselineTime: number | null = null;
       let done = false;
 
@@ -455,25 +456,20 @@ export class MusicController {
           return;
         }
 
-        if (!this.player) {
-          if (performance.now() - startMs >= 1600) finish(true);
-          return;
-        }
-
         if (!this.ready) return;
 
         try {
-          const st = this.player.getPlayerState?.();
-          const muted = this.player.isMuted?.();
-          const vol = this.player.getVolume?.();
-          const cur = this.player.getCurrentTime?.();
+          const st = player.getPlayerState?.();
+          const muted = player.isMuted?.();
+          const vol = player.getVolume?.();
+          const cur = player.getCurrentTime?.();
 
           if (muted === true && !this.mutedByUser) {
-            this.player.unMute();
-            this.player.setVolume(100);
+            player.unMute();
+            player.setVolume(100);
           }
           if (st !== 1 && st !== 3) {
-            this.player.playVideo();
+            player.playVideo();
           }
 
           const isUnmuted = muted === false || muted === undefined;

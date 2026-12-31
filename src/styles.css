@@ -117,24 +117,6 @@ textarea {
   transform: translateY(-1px);
 }
 
-.btn-poster-messenger {
-  background: linear-gradient(135deg, #00b2ff 0%, #006aff 55%, #9d38ff 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 0 var(--ink);
-}
-
-.btn-poster-ig {
-  background: linear-gradient(135deg, #feda75 0%, #fa7e1e 30%, #d62976 66%, #962fbf 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 0 var(--ink);
-}
-
-.btn-poster-fb {
-  background: #1877f2;
-  color: #ffffff;
-  box-shadow: 0 4px 0 var(--ink);
-}
-
 .btn-sm {
   min-height: 40px;
   padding: 8px 10px;
@@ -1588,6 +1570,11 @@ textarea {
   flex: 1;
 }
 
+.share-message-actions .btn-poster {
+  width: 100%;
+  min-height: 44px;
+}
+
 .messenger-preview-box {
   display: flex;
   flex-direction: column;
@@ -1612,18 +1599,6 @@ textarea {
   font-weight: 600;
   line-height: 1.42;
   resize: none;
-}
-
-.social-share-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.social-share-grid .btn-poster {
-  min-height: 44px;
-  font-size: 0.82rem;
-  padding: 9px 10px;
 }
 
 .fiesta-footer {
@@ -2722,26 +2697,6 @@ textarea {
   font-size: 0.78rem;
   font-weight: 800;
   color: #dc2626;
-}
-
-.export-copy-song-btn {
-  margin-top: 14px;
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 16px;
-  border: 2.5px solid var(--ink);
-  background: var(--sun);
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 0.8rem;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 4px 0 var(--ink);
-  transition: transform 0.14s ease;
-}
-
-.export-copy-song-btn:hover {
-  transform: translateY(-1px);
 }
 
 .progress-track {

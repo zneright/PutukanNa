@@ -22,11 +22,9 @@ import {
   type ShowTimeline,
 } from '../engine/timeline';
 import {
-  buildMessengerInviteText,
-  copyForInstagram,
+  buildGreetingMessage,
+  buildPersonalInviteText,
   copyTextReliable,
-  shareToFacebookLink,
-  shareToMessenger,
 } from '../export/socialShare';
 import { openExportModal } from './exportModal';
 
@@ -277,11 +275,11 @@ export function mountStudioView(
 
               <div class="show-stats-strip">
                 <span id="duration-pill"></span>
-                <span>🔗 Music saved in link • IG/FB Story MP4 ready</span>
+                <span>🔗 Send the greeting link • Download video with music</span>
               </div>
             </section>
 
-            <!-- GENERATED MESSENGER, IG & FB STORY SHARE TICKET -->
+            <!-- Greeting link and personal message -->
             <section class="share-ticket" id="share-result" hidden>
               <div class="share-ticket-top">
                 <strong>🎉 HANDA NA ANG 2027 LINK MO!</strong>
@@ -289,34 +287,23 @@ export function mountStudioView(
               </div>
 
               <div class="messenger-preview-box">
-                <span class="msg-box-label">💬 READY-TO-SEND MESSENGER / IG DM MESSAGE:</span>
-                <textarea readonly id="share-messenger-text" rows="3" class="share-msg-area"></textarea>
+                <label class="msg-box-label" for="share-personal-message">
+                  💬 EDIT YOUR MESSAGE:
+                </label>
+                <textarea id="share-personal-message" rows="4" class="share-msg-area"></textarea>
               </div>
 
               <div class="share-input-row">
                 <input type="text" readonly id="share-url-input" class="share-url-box" />
-                <button type="button" class="sticker-btn" id="btn-copy-again">COPY LINK</button>
               </div>
 
-              <div class="social-share-grid">
-                <button type="button" class="btn-poster btn-poster-messenger" id="btn-share-messenger">
-                  💬 Send to Messenger
-                </button>
-                <button type="button" class="btn-poster btn-poster-dark" id="btn-copy-messenger">
+              <div class="share-message-actions">
+                <button type="button" class="btn-poster btn-poster-dark" id="btn-copy-message-link">
                   📋 Copy Message + Link
-                </button>
-                <button type="button" class="btn-poster btn-poster-ig" id="btn-share-ig">
-                  📷 IG DM / Story Link
-                </button>
-                <button type="button" class="btn-poster btn-poster-fb" id="btn-share-fb">
-                  📘 Share on Facebook
                 </button>
               </div>
 
               <div class="share-quick-btns">
-                <button type="button" class="btn-poster btn-poster-cyan" id="btn-share-story-mp4">
-                  📲 9:16 Video + Music for IG / FB Story
-                </button>
                 <button type="button" class="btn-poster btn-poster-dark" id="btn-open-link">
                   👀 Buksan Link
                 </button>
@@ -334,8 +321,8 @@ export function mountStudioView(
       <div class="floating-dock">
         <div class="floating-dock-inner">
           <button type="button" class="btn-poster btn-poster-dark dock-sm" id="btn-preview">▶ Play</button>
-          <button type="button" class="btn-poster btn-poster-fire dock-main" id="btn-generate">💬 Share / Get Link</button>
-          <button type="button" class="btn-poster btn-poster-cyan dock-sm" id="btn-export-mp4">📲 Story</button>
+          <button type="button" class="btn-poster btn-poster-fire dock-main" id="btn-generate">💬 Message + Link</button>
+          <button type="button" class="btn-poster btn-poster-cyan dock-sm" id="btn-export-mp4">⬇ Video</button>
         </div>
       </div>
     </div>
@@ -358,8 +345,8 @@ export function mountStudioView(
   const shareResult = container.querySelector<HTMLElement>('#share-result')!;
   const shareUrlInput =
     container.querySelector<HTMLInputElement>('#share-url-input')!;
-  const shareMessengerText =
-    container.querySelector<HTMLTextAreaElement>('#share-messenger-text')!;
+  const sharePersonalMessage =
+    container.querySelector<HTMLTextAreaElement>('#share-personal-message')!;
   const shareStatus = container.querySelector<HTMLElement>('#share-status')!;
 
   let cachedSafeConfig: GreetingConfig = sanitizeGreetingConfig(state);
@@ -609,55 +596,35 @@ export function mountStudioView(
     openExportModal(getSafeConfig());
   };
   container.querySelector('#btn-export-mp4')?.addEventListener('click', launchExport);
-  container.querySelector('#btn-share-story-mp4')?.addEventListener('click', launchExport);
 
-  const openShareTicket = async () => {
+  const openShareTicket = () => {
     const safe = getSafeConfig();
     const url = buildShareUrl(safe);
-    const inviteText = buildMessengerInviteText(safe, url);
     shareUrlInput.value = url;
-    shareMessengerText.value = inviteText;
+    sharePersonalMessage.value = buildGreetingMessage(safe);
     shareResult.hidden = false;
     shareResult.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-    const copied = await copyTextReliable(inviteText);
-    shareStatus.textContent = copied ? 'MESSENGER TEXT COPIED ✓' : 'READY ✓';
+    shareStatus.textContent = 'READY ✓';
   };
 
   container.querySelector('#btn-generate')?.addEventListener('click', () => {
-    void openShareTicket();
+    openShareTicket();
   });
 
   container.querySelector('#studio-form')?.addEventListener('submit', (ev) => {
     ev.preventDefault();
-    void openShareTicket();
+    openShareTicket();
   });
 
-  container.querySelector('#btn-copy-again')?.addEventListener('click', async () => {
-    const ok = await copyTextReliable(shareUrlInput.value);
-    shareStatus.textContent = ok ? 'LINK COPIED ✓' : 'SELECT LINK';
-  });
-
-  container.querySelector('#btn-copy-messenger')?.addEventListener('click', async () => {
-    const ok = await copyTextReliable(shareMessengerText.value);
-    shareStatus.textContent = ok ? 'MESSAGE + LINK COPIED ✓' : 'SELECT TEXT';
-  });
-
-  container.querySelector('#btn-share-messenger')?.addEventListener('click', async () => {
-    const safe = getSafeConfig();
-    const msg = await shareToMessenger(safe, shareUrlInput.value || buildShareUrl(safe));
-    shareStatus.textContent = msg.slice(0, 38);
-  });
-
-  container.querySelector('#btn-share-ig')?.addEventListener('click', async () => {
-    const safe = getSafeConfig();
-    const msg = await copyForInstagram(safe, shareUrlInput.value || buildShareUrl(safe));
-    shareStatus.textContent = msg.slice(0, 38);
-  });
-
-  container.querySelector('#btn-share-fb')?.addEventListener('click', () => {
-    shareToFacebookLink(shareUrlInput.value || buildShareUrl(getSafeConfig()));
-    shareStatus.textContent = 'OPENING FACEBOOK ✓';
+  container.querySelector('#btn-copy-message-link')?.addEventListener('click', async () => {
+    const text = buildPersonalInviteText(
+      sharePersonalMessage.value,
+      shareUrlInput.value
+    );
+    const ok = await copyTextReliable(text);
+    shareStatus.textContent = ok
+      ? 'MESSAGE + LINK COPIED ✓'
+      : 'COPY FAILED — SELECT & COPY';
   });
 
   container.querySelector('#btn-open-link')?.addEventListener('click', () => {
