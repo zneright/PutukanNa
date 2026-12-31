@@ -296,7 +296,7 @@ export function mountPlayerView(
   let finaleShown = false;
   let rafId = 0;
 
-  // Interactive Tap-to-Launch Fireworks directly in the live PyroMusical sky!
+  // Interactive Tap-to-Launch Fireworks + Stereo Boom SFX directly in the live PyroMusical sky!
   canvas.addEventListener('pointerdown', (ev) => {
     if (mode !== 'playing') return;
     const rect = canvas.getBoundingClientRect();
@@ -306,6 +306,7 @@ export function mountPlayerView(
     interactiveBursts.push(
       createInteractiveShellCue(nx, ny, currentT, palette, tapBurstCounter++)
     );
+    audio.playInteractiveShell(nx);
     if (interactiveBursts.length > 14) {
       interactiveBursts = interactiveBursts.slice(-14);
     }

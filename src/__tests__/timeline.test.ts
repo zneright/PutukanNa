@@ -8,7 +8,7 @@ import {
 } from '../data/versions';
 import { buildShowTimeline } from '../engine/timeline';
 
-describe('Versions, 9 BPM-synced songs & Pure Manila Bay PyroMusical timeline', () => {
+describe('Versions, 10 BPM-synced songs & Extraordinary 18-Shell Manila Bay PyroMusical timeline', () => {
   it('includes all 7 versions including general with rich hirit pools', () => {
     expect(VERSION_ORDER).toHaveLength(7);
     expect(VERSION_ORDER).toContain('general');
@@ -28,8 +28,9 @@ describe('Versions, 9 BPM-synced songs & Pure Manila Bay PyroMusical timeline', 
     }
   });
 
-  it('defines 9 selectable BPM-synced soundtracks with Story Music Sticker search queries', () => {
-    expect(SONG_ORDER).toHaveLength(9);
+  it('defines 10 selectable BPM-synced soundtracks including Since Day One with Story Music Sticker queries', () => {
+    expect(SONG_ORDER).toHaveLength(10);
+    expect(SONG_ORDER).toContain('sinced1');
     for (const sid of SONG_ORDER) {
       const song = SONGS[sid];
       expect(song.bpm).toBeGreaterThanOrEqual(60);
@@ -45,6 +46,9 @@ describe('Versions, 9 BPM-synced songs & Pure Manila Bay PyroMusical timeline', 
     expect(SONGS.sb19.primaryYouTubeId).toBe('qlklEF_fySU');
     expect(SONGS.stars.primaryYouTubeId).toBe('vkzu7s20TAU');
     expect(SONGS.mapa.primaryYouTubeId).toBe('DDyr3DbTPtk');
+    expect(SONGS.sinced1.primaryYouTubeId).toBe('T8DLCWW6EpY');
+    expect(SONGS.sinced1.fallbackYouTubeId).toBe('CWzsCGpd2V0');
+    expect(SONGS.sinced1.bpm).toBe(91);
     expect(SONGS.ulti.primaryYouTubeId).toBe('nYco9PZrNn4');
   });
 
@@ -72,23 +76,24 @@ describe('Versions, 9 BPM-synced songs & Pure Manila Bay PyroMusical timeline', 
     expect(combinedText).not.toContain('flood control');
   });
 
-  it('builds a Pure ~28s BPM-synced 12-shell Manila Bay PyroMusical timeline with 6.8s PyroDrop', () => {
+  it('builds a ~31.2s BPM-synced 18-shell Championship Manila Bay PyroMusical timeline with 8.4s PyroDrop', () => {
     const cfg = sanitizeGreetingConfig({
       ...createDefaultConfig('pamilya'),
       to: 'Mama',
-      song: 'sb19',
+      song: 'sinced1',
     });
     const tl = buildShowTimeline(cfg);
 
-    expect(tl.bpm).toBe(118);
-    expect(tl.musicStyle).toBe('anthem');
-    expect(tl.totalDuration).toBeCloseTo(28.2, 1);
-    expect(tl.acts.pyroDrop.end - tl.acts.pyroDrop.start).toBeCloseTo(6.8, 2);
+    expect(tl.bpm).toBe(91);
+    expect(tl.musicStyle).toBe('hype');
+    expect(tl.totalDuration).toBeCloseTo(31.2, 1);
+    expect(tl.acts.pyroDrop.end - tl.acts.pyroDrop.start).toBeCloseTo(8.4, 2);
+    expect(tl.acts.finale.end - tl.acts.finale.start).toBeCloseTo(5.0, 2);
     expect(tl.countdownBeats.map((b) => b.number)).toEqual([5, 4, 3, 2, 1]);
     expect(tl.textFireworks[0].text).toBe('MAMA');
     expect(tl.textFireworks[1].text).toBe('2027');
 
-    // Verify all 12 Manila Bay PyroMusical shell styles appear in the choreography!
+    // Verify all 18 Championship Manila Bay PyroMusical shell styles appear in the choreography!
     const stylesUsed = new Set(tl.fireworks.map((f) => f.style));
     for (const style of [
       'brocade',
@@ -103,6 +108,12 @@ describe('Versions, 9 BPM-synced songs & Pure Manila Bay PyroMusical timeline', 
       'sweepingWave',
       'goldCurtain',
       'strobePeony',
+      'ghostShell',
+      'spiralComet',
+      'horsetail',
+      'confettiShower',
+      'tripleCrown',
+      'xCross',
     ] as const) {
       expect(stylesUsed.has(style)).toBe(true);
     }
@@ -115,14 +126,25 @@ describe('Versions, 9 BPM-synced songs & Pure Manila Bay PyroMusical timeline', 
     expect(tl.acts.finale.end).toBe(tl.totalDuration);
   });
 
-  it('propagates hype musicStyle and exact BPM for ULTI AGAD / Budots tracks', () => {
-    const cfg = sanitizeGreetingConfig({
-      ...createDefaultConfig('barkada'),
-      to: 'Tropa',
-      song: 'ulti',
-    });
-    const tl = buildShowTimeline(cfg);
-    expect(tl.bpm).toBe(132);
-    expect(tl.musicStyle).toBe('hype');
+  it('propagates exact anthem/hype musicStyle and BPM across tracks', () => {
+    const sb19Tl = buildShowTimeline(
+      sanitizeGreetingConfig({
+        ...createDefaultConfig('general'),
+        to: 'Kaibigan',
+        song: 'sb19',
+      })
+    );
+    expect(sb19Tl.bpm).toBe(118);
+    expect(sb19Tl.musicStyle).toBe('anthem');
+
+    const ultiTl = buildShowTimeline(
+      sanitizeGreetingConfig({
+        ...createDefaultConfig('barkada'),
+        to: 'Tropa',
+        song: 'ulti',
+      })
+    );
+    expect(ultiTl.bpm).toBe(132);
+    expect(ultiTl.musicStyle).toBe('hype');
   });
 });

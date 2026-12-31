@@ -1,10 +1,5 @@
 import type { FireworkPalette } from '../data/versions';
-import {
-  clamp01,
-  easeOutQuart,
-  lerp,
-  mulberry32,
-} from './prng';
+import { clamp01, easeOutQuart, lerp, mulberry32 } from './prng';
 import { sampleTextFirework } from './textPoints';
 import type { FireworkCue, FireworkStyle, TextFireworkCue } from './timeline';
 
@@ -26,6 +21,19 @@ function rgba(rgb: [number, number, number], alpha: number): string {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${clamp01(alpha).toFixed(3)})`;
 }
 
+function lerpRgb(
+  a: [number, number, number],
+  b: [number, number, number],
+  u: number
+): [number, number, number] {
+  const k = clamp01(u);
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * k),
+    Math.round(a[1] + (b[1] - a[1]) * k),
+    Math.round(a[2] + (b[2] - a[2]) * k),
+  ];
+}
+
 export interface CameraImpact {
   flash: number;
   shakeX: number;
@@ -44,29 +52,44 @@ export function computeCameraImpact(
 
   for (const fw of fireworks) {
     const dt = t - fw.burstTime;
-    if (dt >= 0 && dt < 0.5) {
-      const f = (1 - dt / 0.5) ** 2 * 0.65 * fw.scale;
+    if (dt >= 0 && dt < 0.54) {
+      const f = (1 - dt / 0.54) ** 2 * 0.68 * fw.scale;
       if (f > flash) {
         flash = f;
         tintRgb = hexToRgb(fw.color);
       }
-      if (fw.scale >= 1.12 && dt < 0.28) {
-        const s = (1 - dt / 0.28) ** 2 * (fw.scale - 0.85) * 7.8;
+      if (fw.scale >= 1.12 && dt < 0.3) {
+        const s = (1 - dt / 0.3) ** 2 * (fw.scale - 0.85) * 8.2;
         if (s > shakeAmp) shakeAmp = s;
+      }
+    }
+    // Triple Crown secondary/tertiary multi-break shocks!
+    if (fw.style === 'tripleCrown') {
+      for (const off of [0.26, 0.52]) {
+        const sdt = t - (fw.burstTime + off);
+        if (sdt >= 0 && sdt < 0.3) {
+          const sf = (1 - sdt / 0.3) ** 2 * 0.58 * fw.scale;
+          if (sf > flash) {
+            flash = sf;
+            tintRgb = hexToRgb(fw.secondaryColor);
+          }
+          const ss = (1 - sdt / 0.3) ** 2 * 4.5;
+          if (ss > shakeAmp) shakeAmp = ss;
+        }
       }
     }
   }
 
   for (const tfw of textFireworks) {
     const dt = t - tfw.burstTime;
-    if (dt >= 0 && dt < 0.72) {
-      const f = (1 - dt / 0.72) ** 1.8 * 0.78;
+    if (dt >= 0 && dt < 0.78) {
+      const f = (1 - dt / 0.78) ** 1.8 * 0.8;
       if (f > flash) {
         flash = f;
         tintRgb = hexToRgb(tfw.color);
       }
-      if (dt < 0.36) {
-        const s = (1 - dt / 0.36) ** 2 * 6.8;
+      if (dt < 0.38) {
+        const s = (1 - dt / 0.38) ** 2 * 7.0;
         if (s > shakeAmp) shakeAmp = s;
       }
     }
@@ -104,6 +127,26 @@ function drawFourPointStar(
   ctx.fill();
 }
 
+function drawAnamorphicFlare(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  span: number,
+  alpha: number,
+  rgb: [number, number, number]
+) {
+  if (alpha <= 0.03 || span <= 4) return;
+  const grad = ctx.createLinearGradient(x - span, y, x + span, y);
+  grad.addColorStop(0, rgba(rgb, 0));
+  grad.addColorStop(0.28, rgba(rgb, alpha * 0.45));
+  grad.addColorStop(0.5, `rgba(255, 255, 252, ${(alpha * 0.92).toFixed(3)})`);
+  grad.addColorStop(0.72, rgba(rgb, alpha * 0.45));
+  grad.addColorStop(1, rgba(rgb, 0));
+  ctx.fillStyle = grad;
+  const h = Math.max(2, span * 0.018);
+  ctx.fillRect(x - span, y - h * 0.5, span * 2, h);
+}
+
 function drawFlashAndRing(
   ctx: CanvasRenderingContext2D,
   targetX: number,
@@ -115,16 +158,16 @@ function drawFlashAndRing(
   rgb2: [number, number, number]
 ) {
   // Subtle illuminated pyrotechnic smoke bloom behind big shells!
-  if (scale >= 1.05 && dt >= 0.06 && dt < 2.2) {
-    const sp = clamp01((dt - 0.06) / 2.14);
-    const smokeA = Math.sin(sp * Math.PI) * 0.14 * Math.min(1.3, scale);
-    const smokeR = baseRadius * (0.65 + sp * 0.95);
+  if (scale >= 1.04 && dt >= 0.06 && dt < 2.4) {
+    const sp = clamp01((dt - 0.06) / 2.34);
+    const smokeA = Math.sin(sp * Math.PI) * 0.145 * Math.min(1.35, scale);
+    const smokeR = baseRadius * (0.68 + sp * 1.02);
     const plume = ctx.createRadialGradient(
       targetX,
-      targetY - sp * 14,
+      targetY - sp * 16,
       0,
       targetX,
-      targetY - sp * 14,
+      targetY - sp * 16,
       smokeR
     );
     plume.addColorStop(0, rgba(rgb1, smokeA));
@@ -132,13 +175,13 @@ function drawFlashAndRing(
     plume.addColorStop(1, rgba(rgb1, 0));
     ctx.fillStyle = plume;
     ctx.beginPath();
-    ctx.arc(targetX, targetY - sp * 14, smokeR, 0, Math.PI * 2);
+    ctx.arc(targetX, targetY - sp * 16, smokeR, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  if (dt < 0.72) {
-    const f = (1 - dt / 0.72) ** 1.8;
-    const flashR = baseRadius * (0.36 + (1 - f) * 1.2);
+  if (dt < 0.76) {
+    const f = (1 - dt / 0.76) ** 1.8;
+    const flashR = baseRadius * (0.38 + (1 - f) * 1.28);
     const glow = ctx.createRadialGradient(
       targetX,
       targetY,
@@ -147,9 +190,9 @@ function drawFlashAndRing(
       targetY,
       flashR
     );
-    glow.addColorStop(0, `rgba(255, 255, 250, ${(f * 0.94).toFixed(3)})`);
-    glow.addColorStop(0.28, rgba(rgb1, f * 0.58));
-    glow.addColorStop(0.65, rgba(rgb2, f * 0.24));
+    glow.addColorStop(0, `rgba(255, 255, 252, ${(f * 0.96).toFixed(3)})`);
+    glow.addColorStop(0.28, rgba(rgb1, f * 0.62));
+    glow.addColorStop(0.65, rgba(rgb2, f * 0.25));
     glow.addColorStop(1, rgba(rgb1, 0));
     ctx.fillStyle = glow;
     ctx.beginPath();
@@ -157,13 +200,19 @@ function drawFlashAndRing(
     ctx.fill();
   }
 
-  if (dt < 0.36 && scale >= 1.0) {
-    const ringP = easeOutQuart(dt / 0.36);
-    const ringAlpha = (1 - dt / 0.36) * 0.55;
+  // Cinema anamorphic lens flare streak on huge championship shells!
+  if (scale >= 1.18 && dt < 0.34) {
+    const f = (1 - dt / 0.34) ** 1.6;
+    drawAnamorphicFlare(ctx, targetX, targetY, baseRadius * 2.15 * (0.6 + (1 - f) * 0.5), f * 0.72, rgb1);
+  }
+
+  if (dt < 0.38 && scale >= 1.0) {
+    const ringP = easeOutQuart(dt / 0.38);
+    const ringAlpha = (1 - dt / 0.38) * 0.58;
     ctx.strokeStyle = rgba(rgb1, ringAlpha);
-    ctx.lineWidth = Math.max(1.5, 4 * (1 - ringP));
+    ctx.lineWidth = Math.max(1.5, 4.2 * (1 - ringP));
     ctx.beginPath();
-    ctx.arc(targetX, targetY, baseRadius * 0.95 * ringP, 0, Math.PI * 2);
+    ctx.arc(targetX, targetY, baseRadius * 1.0 * ringP, 0, Math.PI * 2);
     ctx.stroke();
   }
 }
@@ -182,7 +231,7 @@ function drawSparkSegment(
 ) {
   const trailGrad = ctx.createLinearGradient(tx, ty, px, py);
   trailGrad.addColorStop(0, rgba(col, 0));
-  trailGrad.addColorStop(1, rgba(col, alpha * 0.92));
+  trailGrad.addColorStop(1, rgba(col, alpha * 0.94));
   ctx.strokeStyle = trailGrad;
   ctx.lineWidth = lineWidth;
   ctx.lineCap = 'round';
@@ -191,10 +240,533 @@ function drawSparkSegment(
   ctx.lineTo(px, py);
   ctx.stroke();
 
-  ctx.fillStyle = whiteHot ? `rgba(255, 255, 252, ${alpha.toFixed(3)})` : rgba(col, alpha);
+  ctx.fillStyle = whiteHot
+    ? `rgba(255, 255, 252, ${alpha.toFixed(3)})`
+    : rgba(col, alpha);
   ctx.beginPath();
   ctx.arc(px, py, headR, 0, Math.PI * 2);
   ctx.fill();
+}
+
+/**
+ * 1. Crisscrossed Manila Bay X-Salvo Mines: paired angled mortar banks forming luminous X arches!
+ */
+function renderXCross(
+  ctx: CanvasRenderingContext2D,
+  fw: FireworkCue,
+  t: number,
+  width: number,
+  height: number,
+  baseRadius: number,
+  rgb1: [number, number, number],
+  rgb2: [number, number, number]
+) {
+  const pairs = 4;
+  const stagger = 0.085;
+  const goldRgb: [number, number, number] = [254, 228, 134];
+  const groundY = height * 0.855;
+
+  for (let p = 0; p < pairs; p++) {
+    for (const side of [-1, 1] as const) {
+      const idx = p * 2 + (side === 1 ? 1 : 0);
+      const launch = fw.launchTime + p * stagger;
+      const burst = fw.burstTime + p * stagger + 0.24;
+      const end = burst + 1.1;
+      if (t < launch || t > end) continue;
+
+      const uSlot = p / Math.max(1, pairs - 1);
+      const originX = width * (side === -1 ? 0.14 + uSlot * 0.08 : 0.86 - uSlot * 0.08);
+      const targetX = width * (side === -1 ? 0.56 + uSlot * 0.3 : 0.44 - uSlot * 0.3);
+      const targetY = height * (fw.y - 0.08 - uSlot * 0.12);
+      const col = side === -1 ? rgb1 : rgb2;
+
+      if (t < burst) {
+        const dur = Math.max(0.08, burst - launch);
+        const u = clamp01((t - launch) / dur);
+        const easeU = 1 - (1 - u) ** 1.6;
+        const prevU = clamp01(u - 0.28);
+        const prevEase = 1 - (1 - prevU) ** 1.6;
+
+        const rx = lerp(originX, targetX, easeU);
+        const ry = lerp(groundY, targetY, easeU) - Math.sin(u * Math.PI) * height * 0.04;
+        const px = lerp(originX, targetX, prevEase);
+        const py = lerp(groundY, targetY, prevEase) - Math.sin(prevU * Math.PI) * height * 0.04;
+
+        drawSparkSegment(
+          ctx,
+          px,
+          py,
+          rx,
+          ry,
+          p % 2 === 0 ? goldRgb : col,
+          0.96,
+          Math.max(2.4, baseRadius * 0.025),
+          Math.max(2.6, baseRadius * 0.026),
+          true
+        );
+        drawFourPointStar(ctx, rx, ry, 7.5, '#fffbeb');
+      } else {
+        const dt = t - burst;
+        const progress = clamp01(dt / 1.1);
+        const rng = mulberry32(fw.seed + idx * 719);
+        const dragK = 2.4;
+        const disp = (1 - Math.exp(-dragK * dt)) / dragK;
+        const prevDt = Math.max(0, dt - 0.12);
+        const prevDisp = (1 - Math.exp(-dragK * prevDt)) / dragK;
+        const gravity = baseRadius * 0.34;
+
+        if (dt < 0.28) {
+          const f = 1 - dt / 0.28;
+          drawFourPointStar(
+            ctx,
+            targetX,
+            targetY,
+            baseRadius * 0.22 * f,
+            `rgba(255, 255, 248, ${(f * 0.92).toFixed(3)})`
+          );
+        }
+
+        for (let i = 0; i < 16; i++) {
+          const ang = (i / 16) * Math.PI * 2 + (rng() - 0.5) * 0.25;
+          const spd = baseRadius * (0.62 + rng() * 0.52);
+          const vx = Math.cos(ang) * spd;
+          const vy = Math.sin(ang) * spd;
+          const px = targetX + vx * disp;
+          const py = targetY + vy * disp + 0.5 * gravity * dt * dt;
+          const tx = targetX + vx * prevDisp;
+          const ty = targetY + vy * prevDisp + 0.5 * gravity * prevDt * prevDt;
+          const alpha = clamp01((1 - progress) ** 1.25);
+          if (alpha <= 0.03) continue;
+          drawSparkSegment(
+            ctx,
+            tx,
+            ty,
+            px,
+            py,
+            i % 3 === 0 ? goldRgb : col,
+            alpha,
+            Math.max(1.4, baseRadius * 0.017),
+            Math.max(1.5, baseRadius * 0.018),
+            progress < 0.25
+          );
+        }
+      }
+    }
+  }
+}
+
+/**
+ * 2. Japanese Hanabi Color-Changing Ghost Shell: bursts in rgb1, then a glowing chameleon wave
+ * sweeps across the sphere flipping sparks into electric rgb2 + white diamond strobes!
+ */
+function renderGhostShell(
+  ctx: CanvasRenderingContext2D,
+  fw: FireworkCue,
+  dt: number,
+  maxLife: number,
+  targetX: number,
+  targetY: number,
+  baseRadius: number,
+  rgb1: [number, number, number],
+  rgb2: [number, number, number]
+) {
+  const progress = clamp01(dt / maxLife);
+  const rng = mulberry32(fw.seed);
+  const dragK = 2.05;
+  const disp = (1 - Math.exp(-dragK * dt)) / dragK;
+  const prevDt = Math.max(0, dt - 0.14);
+  const prevDisp = (1 - Math.exp(-dragK * prevDt)) / dragK;
+  const gravity = baseRadius * 0.25;
+  const count = 116;
+
+  // Sweep position moves from -1 (top) -> +1 (bottom) between dt 0.28s and 1.15s
+  const waveFront = lerp(-1.35, 1.45, clamp01((dt - 0.26) / 0.92));
+
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.2;
+    const radial = 0.68 + rng() * 0.44;
+    const spd = baseRadius * 2.25 * radial;
+    const vx = Math.cos(ang) * spd;
+    const vy = Math.sin(ang) * spd;
+    const normY = Math.sin(ang);
+
+    const px = targetX + vx * disp;
+    const py = targetY + vy * disp + 0.5 * gravity * dt * dt;
+    const tx = targetX + vx * prevDisp;
+    const ty = targetY + vy * prevDisp + 0.5 * gravity * prevDt * prevDt;
+
+    // Chameleon color transition wave + white-hot frontier flash!
+    const distFromWave = waveFront - normY;
+    const morphU = clamp01((distFromWave + 0.22) / 0.44);
+    const onWaveEdge = Math.abs(distFromWave) < 0.18 && dt > 0.26 && dt < 1.25;
+
+    const col = lerpRgb(rgb1, rgb2, morphU);
+    const strobe = progress > 0.62 ? (Math.sin(dt * 38 + i * 5.2) > 0.1 ? 1.15 : 0.25) : 1;
+    const alpha = clamp01((1 - progress) ** 1.18 * (onWaveEdge ? 1.2 : strobe));
+    if (alpha <= 0.03) continue;
+
+    drawSparkSegment(
+      ctx,
+      tx,
+      ty,
+      px,
+      py,
+      col,
+      alpha,
+      Math.max(1.6, baseRadius * 0.021 * (1 - progress * 0.35)),
+      Math.max(1.8, baseRadius * 0.024 * (onWaveEdge ? 1.35 : 1 - progress * 0.25)),
+      progress < 0.22 || onWaveEdge
+    );
+
+    if (onWaveEdge && i % 4 === 0) {
+      drawFourPointStar(
+        ctx,
+        px,
+        py,
+        baseRadius * 0.068,
+        `rgba(255, 255, 252, ${(alpha * 0.95).toFixed(3)})`
+      );
+    }
+  }
+}
+
+/**
+ * 3. Spinning Tourbillon / Spiral Comet Vortex: 6 swirling fiery pinwheel arms twisting midair!
+ */
+function renderSpiralComet(
+  ctx: CanvasRenderingContext2D,
+  fw: FireworkCue,
+  dt: number,
+  maxLife: number,
+  targetX: number,
+  targetY: number,
+  baseRadius: number,
+  rgb1: [number, number, number],
+  rgb2: [number, number, number]
+) {
+  const progress = clamp01(dt / maxLife);
+  const goldRgb: [number, number, number] = [254, 230, 140];
+  const arms = 6;
+  const perArm = 14;
+  const dragK = 1.95;
+  const disp = (1 - Math.exp(-dragK * dt)) / dragK;
+  const prevDt = Math.max(0, dt - 0.15);
+  const prevDisp = (1 - Math.exp(-dragK * prevDt)) / dragK;
+  const gravity = baseRadius * 0.24;
+  const spinDir = fw.seed % 2 === 0 ? 1 : -1;
+
+  for (let a = 0; a < arms; a++) {
+    const baseAng = (a / arms) * Math.PI * 2;
+    for (let k = 0; k < perArm; k++) {
+      const frac = (k + 1) / perArm;
+      const spd = baseRadius * (0.65 + frac * 1.85);
+      const twist = spinDir * (dt * 2.4 + frac * 1.15);
+      const prevTwist = spinDir * (prevDt * 2.4 + frac * 1.15);
+
+      const px = targetX + Math.cos(baseAng + twist) * spd * disp;
+      const py = targetY + Math.sin(baseAng + twist) * spd * disp + 0.5 * gravity * dt * dt;
+      const tx = targetX + Math.cos(baseAng + prevTwist) * spd * prevDisp;
+      const ty =
+        targetY + Math.sin(baseAng + prevTwist) * spd * prevDisp + 0.5 * gravity * prevDt * prevDt;
+
+      const alpha = clamp01((1 - progress) ** 1.15 * (0.72 + 0.28 * Math.sin(dt * 26 + k * 2 + a)));
+      if (alpha <= 0.03) continue;
+
+      const col = k === perArm - 1 ? goldRgb : a % 2 === 0 ? rgb1 : rgb2;
+      drawSparkSegment(
+        ctx,
+        tx,
+        ty,
+        px,
+        py,
+        col,
+        alpha,
+        Math.max(1.5, baseRadius * 0.022 * (0.55 + frac * 0.55) * (1 - progress * 0.35)),
+        Math.max(1.6, baseRadius * 0.024 * (0.6 + frac * 0.5) * (1 - progress * 0.3)),
+        k >= perArm - 2 || progress < 0.25
+      );
+
+      if (k === perArm - 1 && progress < 0.8) {
+        drawFourPointStar(
+          ctx,
+          px,
+          py,
+          baseRadius * 0.072 * (1 - progress * 0.4),
+          `rgba(255, 252, 230, ${(alpha * 0.94).toFixed(3)})`
+        );
+      }
+    }
+  }
+}
+
+/**
+ * 4. Luxury Golden Horsetail: thick slow weeping champagne-gold filaments cascading down!
+ */
+function renderHorsetail(
+  ctx: CanvasRenderingContext2D,
+  fw: FireworkCue,
+  dt: number,
+  maxLife: number,
+  targetX: number,
+  targetY: number,
+  baseRadius: number,
+  rgb1: [number, number, number]
+) {
+  const progress = clamp01(dt / maxLife);
+  const rng = mulberry32(fw.seed);
+  const champagneGold: [number, number, number] = [254, 224, 130];
+  const warmAmber: [number, number, number] = [251, 176, 64];
+  const dragK = 1.45;
+  const disp = (1 - Math.exp(-dragK * dt)) / dragK;
+  const prevDt = Math.max(0, dt - 0.38);
+  const prevDisp = (1 - Math.exp(-dragK * prevDt)) / dragK;
+  const gravity = baseRadius * 0.86;
+  const count = 98;
+
+  for (let i = 0; i < count; i++) {
+    // Arches upward and outward slightly before weeping heavily downward!
+    const spread = (rng() - 0.5) * Math.PI * 1.15;
+    const ang = -Math.PI / 2 + spread;
+    const spd = baseRadius * (0.55 + rng() * 1.15);
+    const vx = Math.cos(ang) * spd;
+    const vy = Math.sin(ang) * spd * 0.72;
+
+    const px = targetX + vx * disp;
+    const py = targetY + vy * disp + 0.5 * gravity * dt * dt;
+    const tx = targetX + vx * prevDisp;
+    const ty = targetY + vy * prevDisp + 0.5 * gravity * prevDt * prevDt;
+
+    const shimmer = 0.65 + 0.35 * Math.sin(dt * 24 + i * 3.7);
+    const alpha = clamp01((1 - progress) ** 1.05 * shimmer);
+    if (alpha <= 0.03) continue;
+
+    const col = i % 6 === 0 ? rgb1 : i % 2 === 0 ? champagneGold : warmAmber;
+    drawSparkSegment(
+      ctx,
+      tx,
+      ty,
+      px,
+      py,
+      col,
+      alpha,
+      Math.max(1.4, baseRadius * 0.02 * (1 - progress * 0.42)),
+      Math.max(1.4, baseRadius * 0.019 * (1 - progress * 0.4)),
+      progress < 0.18
+    );
+  }
+}
+
+/**
+ * 5. Sky-High Metallic Confetti Shower: fluttering multicolored metallic celebration ribbons!
+ */
+function renderConfettiShower(
+  ctx: CanvasRenderingContext2D,
+  fw: FireworkCue,
+  dt: number,
+  maxLife: number,
+  targetX: number,
+  targetY: number,
+  baseRadius: number,
+  rgb1: [number, number, number],
+  rgb2: [number, number, number]
+) {
+  const progress = clamp01(dt / maxLife);
+  const rng = mulberry32(fw.seed);
+  const paletteRgb: Array<[number, number, number]> = [
+    [255, 225, 77],
+    [255, 62, 157],
+    [56, 189, 248],
+    [200, 249, 71],
+    [255, 255, 255],
+    rgb1,
+    rgb2,
+  ];
+  const dragK = 2.6;
+  const disp = (1 - Math.exp(-dragK * dt)) / dragK;
+  const count = 94;
+
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.35;
+    const spd = baseRadius * (0.9 + rng() * 1.9);
+    const vx = Math.cos(ang) * spd;
+    const vy = Math.sin(ang) * spd - baseRadius * 0.45;
+    const sway = Math.sin(dt * (4 + rng() * 4) + i * 2.1) * (10 + dt * 16);
+    const fall = baseRadius * (0.28 + rng() * 0.25) * dt * dt;
+
+    const px = targetX + vx * disp + sway;
+    const py = targetY + vy * disp + fall;
+
+    const alpha = clamp01((1 - progress) ** 1.1);
+    if (alpha <= 0.04) continue;
+
+    const flip = Math.cos(dt * (12 + (i % 5) * 3) + i * 1.9);
+    const rot = dt * (3 + (i % 4)) + i;
+    const w = Math.max(3.5, baseRadius * 0.048);
+    const h = Math.max(1.4, w * (0.22 + 0.58 * Math.abs(flip)));
+    const col = paletteRgb[i % paletteRgb.length];
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+    ctx.fillStyle =
+      Math.abs(flip) > 0.88
+        ? `rgba(255, 255, 255, ${alpha.toFixed(3)})`
+        : rgba(col, alpha * 0.94);
+    ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+    ctx.restore();
+  }
+}
+
+/**
+ * 6. Triple-Stage Championship Multi-Break Crown:
+ *   Stage 1 (+0.00s): Massive Neon Outer Ring
+ *   Stage 2 (+0.26s): Lush Golden Brocade Crown
+ *   Stage 3 (+0.52s): Diamond-Strobe Inner Core + Anamorphic Flash!
+ */
+function renderTripleCrown(
+  ctx: CanvasRenderingContext2D,
+  fw: FireworkCue,
+  dt: number,
+  maxLife: number,
+  targetX: number,
+  targetY: number,
+  baseRadius: number,
+  rgb1: [number, number, number],
+  rgb2: [number, number, number]
+) {
+  const goldRgb: [number, number, number] = [254, 224, 125];
+  const silverRgb: [number, number, number] = [248, 250, 252];
+  const rng = mulberry32(fw.seed);
+
+  // STAGE 1: Huge Vibrant Outer Ring (dt >= 0)
+  const p1 = clamp01(dt / maxLife);
+  const disp1 = (1 - Math.exp(-2.15 * dt)) / 2.15;
+  const pDt1 = Math.max(0, dt - 0.14);
+  const prev1 = (1 - Math.exp(-2.15 * pDt1)) / 2.15;
+  const grav1 = baseRadius * 0.24;
+
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    const v = baseRadius * 2.65;
+    const vx = Math.cos(a) * v;
+    const vy = Math.sin(a) * v;
+    const px = targetX + vx * disp1;
+    const py = targetY + vy * disp1 + 0.5 * grav1 * dt * dt;
+    const tx = targetX + vx * prev1;
+    const ty = targetY + vy * prev1 + 0.5 * grav1 * pDt1 * pDt1;
+    const alpha = clamp01((1 - p1) ** 1.25 * (0.78 + 0.22 * Math.sin(dt * 24 + i)));
+    if (alpha <= 0.03) continue;
+    drawSparkSegment(
+      ctx,
+      tx,
+      ty,
+      px,
+      py,
+      i % 2 === 0 ? rgb1 : rgb2,
+      alpha,
+      Math.max(1.8, baseRadius * 0.025 * (1 - p1 * 0.35)),
+      Math.max(2.0, baseRadius * 0.026 * (1 - p1 * 0.3)),
+      p1 < 0.25
+    );
+  }
+
+  // STAGE 2: Golden Brocade Crown (+0.26s)
+  const dt2 = dt - 0.26;
+  if (dt2 > 0) {
+    const life2 = Math.max(0.5, maxLife - 0.26);
+    const p2 = clamp01(dt2 / life2);
+    if (dt2 < 0.32) {
+      drawAnamorphicFlare(ctx, targetX, targetY, baseRadius * 1.9, (1 - dt2 / 0.32) * 0.65, goldRgb);
+    }
+    const disp2 = (1 - Math.exp(-1.7 * dt2)) / 1.7;
+    const pDt2 = Math.max(0, dt2 - 0.28);
+    const prev2 = (1 - Math.exp(-1.7 * pDt2)) / 1.7;
+    const grav2 = baseRadius * 0.52;
+
+    for (let i = 0; i < 68; i++) {
+      const a = (i / 68) * Math.PI * 2 + (rng() - 0.5) * 0.16;
+      const v = baseRadius * (1.25 + rng() * 0.72);
+      const vx = Math.cos(a) * v;
+      const vy = Math.sin(a) * v;
+      const px = targetX + vx * disp2;
+      const py = targetY + vy * disp2 + 0.5 * grav2 * dt2 * dt2;
+      const tx = targetX + vx * prev2;
+      const ty = targetY + vy * prev2 + 0.5 * grav2 * pDt2 * pDt2;
+      const alpha = clamp01((1 - p2) ** 1.12);
+      if (alpha <= 0.03) continue;
+      drawSparkSegment(
+        ctx,
+        tx,
+        ty,
+        px,
+        py,
+        goldRgb,
+        alpha,
+        Math.max(1.7, baseRadius * 0.024 * (1 - p2 * 0.4)),
+        Math.max(1.8, baseRadius * 0.024 * (1 - p2 * 0.35)),
+        p2 < 0.22
+      );
+    }
+  }
+
+  // STAGE 3: Diamond Strobe Core (+0.52s)
+  const dt3 = dt - 0.52;
+  if (dt3 > 0) {
+    const life3 = Math.max(0.5, maxLife - 0.52);
+    const p3 = clamp01(dt3 / life3);
+    if (dt3 < 0.36) {
+      const f = (1 - dt3 / 0.36) ** 1.8;
+      const rad = baseRadius * 0.85 * (0.4 + (1 - f) * 0.8);
+      const glow = ctx.createRadialGradient(targetX, targetY, 0, targetX, targetY, rad);
+      glow.addColorStop(0, `rgba(255, 255, 255, ${(f * 0.95).toFixed(3)})`);
+      glow.addColorStop(0.5, rgba(rgb2, f * 0.42));
+      glow.addColorStop(1, rgba(rgb2, 0));
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const disp3 = (1 - Math.exp(-2.3 * dt3)) / 2.3;
+    const pDt3 = Math.max(0, dt3 - 0.12);
+    const prev3 = (1 - Math.exp(-2.3 * pDt3)) / 2.3;
+    const grav3 = baseRadius * 0.28;
+
+    for (let i = 0; i < 42; i++) {
+      const a = (i / 42) * Math.PI * 2 + (rng() - 0.5) * 0.25;
+      const v = baseRadius * (0.52 + rng() * 0.85);
+      const vx = Math.cos(a) * v;
+      const vy = Math.sin(a) * v;
+      const px = targetX + vx * disp3;
+      const py = targetY + vy * disp3 + 0.5 * grav3 * dt3 * dt3;
+      const tx = targetX + vx * prev3;
+      const ty = targetY + vy * prev3 + 0.5 * grav3 * pDt3 * pDt3;
+      const strobe = Math.sin(dt3 * 42 + i * 3.9) > 0.15 ? 1 : 0.18;
+      const alpha = clamp01((1 - p3) ** 1.18 * strobe);
+      if (alpha <= 0.03) continue;
+      drawSparkSegment(
+        ctx,
+        tx,
+        ty,
+        px,
+        py,
+        i % 3 === 0 ? silverRgb : rgb2,
+        alpha,
+        Math.max(1.4, baseRadius * 0.018),
+        Math.max(1.6, baseRadius * 0.02),
+        strobe > 0.8
+      );
+      if (i % 3 === 0 && strobe > 0.8 && p3 < 0.82) {
+        drawFourPointStar(
+          ctx,
+          px,
+          py,
+          baseRadius * 0.065 * (1 - p3 * 0.35),
+          `rgba(255, 255, 255, ${(alpha * 0.95).toFixed(3)})`
+        );
+      }
+    }
+  }
 }
 
 /**
@@ -213,7 +785,7 @@ function renderFanMine(
   const rocketCount = 7;
   const stagger = 0.065;
   const goldRgb: [number, number, number] = [254, 224, 125];
-  const groundY = height * 0.91;
+  const groundY = height * 0.855;
   const originX = fw.x * width;
 
   for (let r = 0; r < rocketCount; r++) {
@@ -322,7 +894,7 @@ function renderSweepingWave(
   const shells = 9;
   const stepSec = 0.1;
   const goldRgb: [number, number, number] = [254, 232, 138];
-  const groundY = height * 0.91;
+  const groundY = height * 0.855;
 
   for (let s = 0; s < shells; s++) {
     const u = s / (shells - 1);
@@ -427,24 +999,22 @@ function renderGoldCurtain(
   baseRadius: number,
   rgb1: [number, number, number]
 ) {
-  const progress = clamp01(dt / maxLife);
   const rng = mulberry32(fw.seed);
   const goldRgb: [number, number, number] = [254, 224, 126];
   const warmWhite: [number, number, number] = [255, 251, 232];
-  const spanLeft = width * 0.12;
-  const spanRight = width * 0.88;
+  const spanLeft = width * 0.1;
+  const spanRight = width * 0.9;
   const topY = height * fw.y;
-  const embers = 148;
+  const embers = 160;
 
-  // Soft golden top bar glow across the sky
-  if (dt < 1.8) {
-    const f = (1 - dt / 1.8) ** 1.5;
+  if (dt < 1.9) {
+    const f = (1 - dt / 1.9) ** 1.5;
     const barG = ctx.createLinearGradient(spanLeft, topY, spanRight, topY);
     barG.addColorStop(0, 'rgba(254, 224, 126, 0)');
-    barG.addColorStop(0.5, `rgba(255, 245, 200, ${(f * 0.55).toFixed(3)})`);
+    barG.addColorStop(0.5, `rgba(255, 245, 200, ${(f * 0.6).toFixed(3)})`);
     barG.addColorStop(1, 'rgba(254, 224, 126, 0)');
     ctx.strokeStyle = barG;
-    ctx.lineWidth = Math.max(4, baseRadius * 0.08 * f);
+    ctx.lineWidth = Math.max(4, baseRadius * 0.085 * f);
     ctx.beginPath();
     ctx.moveTo(spanLeft, topY);
     ctx.lineTo(spanRight, topY);
@@ -461,7 +1031,7 @@ function renderGoldCurtain(
     const sway = Math.sin(edt * (2.6 + rng() * 2.5) + i) * 7;
     const fallSpeed = height * (0.14 + rng() * 0.15);
     const py = topY + fallSpeed * edt + 0.5 * height * 0.08 * edt * edt;
-    const tailLen = Math.max(16, height * 0.055 * (1 - ep * 0.35));
+    const tailLen = Math.max(16, height * 0.058 * (1 - ep * 0.35));
     const px = sx + sway;
     const ty = Math.max(topY, py - tailLen);
 
@@ -488,12 +1058,11 @@ function renderGoldCurtain(
         ctx,
         px,
         py,
-        baseRadius * 0.045,
-        `rgba(255, 252, 230, ${(alpha * 0.9).toFixed(3)})`
+        baseRadius * 0.048,
+        `rgba(255, 252, 230, ${(alpha * 0.92).toFixed(3)})`
       );
     }
   }
-  void progress;
 }
 
 /**
@@ -518,7 +1087,6 @@ function renderDoubleRing(
   const prevDisp = (1 - Math.exp(-dragK * prevDt)) / dragK;
   const gravity = baseRadius * 0.22;
 
-  // Outer vibrant ring (56 sparks)
   for (let i = 0; i < 56; i++) {
     const a = (i / 56) * Math.PI * 2;
     const v = baseRadius * 2.55;
@@ -545,7 +1113,6 @@ function renderDoubleRing(
     );
   }
 
-  // Inner contrasting ring (36 sparks)
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2 + 0.09;
     const v = baseRadius * 1.48;
@@ -572,7 +1139,6 @@ function renderDoubleRing(
     );
   }
 
-  // Shimmering golden pistil heart (20 sparks)
   const rng = mulberry32(fw.seed);
   for (let i = 0; i < 20; i++) {
     const a = (i / 20) * Math.PI * 2 + (rng() - 0.5) * 0.25;
@@ -622,7 +1188,7 @@ function renderStrobePeony(
   const prevDt = Math.max(0, dt - 0.14);
   const prevDisp = (1 - Math.exp(-dragK * prevDt)) / dragK;
   const gravity = baseRadius * 0.3;
-  const count = 112;
+  const count = 114;
 
   for (let i = 0; i < count; i++) {
     const ang = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.28;
@@ -667,8 +1233,7 @@ function renderStrobePeony(
 }
 
 /**
- * Crossette shell: 10 thick primary comets that split mid-flight at dt >= 0.42
- * into 4 perpendicular glowing mini-bursts each!
+ * Crossette shell: 10 thick primary comets that split mid-flight into 4 glowing mini-bursts each!
  */
 function renderCrossette(
   ctx: CanvasRenderingContext2D,
@@ -958,14 +1523,18 @@ export function createInteractiveShellCue(
   counter: number
 ): FireworkCue {
   const styles: FireworkStyle[] = [
+    'ghostShell',
+    'tripleCrown',
+    'spiralComet',
     'doubleRing',
     'strobePeony',
     'crossette',
     'saturn',
-    'brocade',
-    'kamuro',
+    'confettiShower',
+    'horsetail',
     'heart',
     'star',
+    'kamuro',
   ];
   const c1 = palette.burstColors[counter % palette.burstColors.length];
   const c2 = palette.burstColors[(counter + 2) % palette.burstColors.length];
@@ -979,7 +1548,7 @@ export function createInteractiveShellCue(
     style: styles[counter % styles.length],
     color: c1,
     secondaryColor: c2,
-    scale: 1.08,
+    scale: 1.15,
     seed: counter * 9719 + 42,
     hasWhistle: false,
     volume: 0,
@@ -995,30 +1564,38 @@ export function renderSingleFirework(
 ) {
   const maxLife =
     fw.style === 'goldCurtain'
-      ? 3.55
-      : fw.style === 'kamuro'
-        ? 3.15
-        : fw.style === 'brocade' || fw.style === 'willow'
-          ? 2.8
-          : fw.style === 'sweepingWave'
-            ? 2.45
-            : fw.style === 'fanMine'
-              ? 1.9
-              : fw.style === 'crossette' ||
-                  fw.style === 'saturn' ||
-                  fw.style === 'doubleRing' ||
-                  fw.style === 'strobePeony'
-                ? 2.4
-                : fw.style === 'chrysanthemum' || fw.style === 'palm'
-                  ? 2.25
-                  : 2.0;
+      ? 3.6
+      : fw.style === 'kamuro' || fw.style === 'horsetail'
+        ? 3.25
+        : fw.style === 'tripleCrown'
+          ? 3.05
+          : fw.style === 'brocade' || fw.style === 'willow' || fw.style === 'confettiShower'
+            ? 2.85
+            : fw.style === 'ghostShell' || fw.style === 'spiralComet'
+              ? 2.65
+              : fw.style === 'sweepingWave'
+                ? 2.45
+                : fw.style === 'fanMine' || fw.style === 'xCross'
+                  ? 1.95
+                  : fw.style === 'crossette' ||
+                      fw.style === 'saturn' ||
+                      fw.style === 'doubleRing' ||
+                      fw.style === 'strobePeony'
+                    ? 2.4
+                    : fw.style === 'chrysanthemum' || fw.style === 'palm'
+                      ? 2.25
+                      : 2.0;
 
   if (t < fw.launchTime || t > fw.burstTime + maxLife) return;
 
-  const baseRadius = Math.min(width, height) * 0.23 * fw.scale;
+  const baseRadius = Math.min(width, height) * 0.24 * fw.scale;
   const rgb1 = hexToRgb(fw.color);
   const rgb2 = hexToRgb(fw.secondaryColor);
 
+  if (fw.style === 'xCross') {
+    renderXCross(ctx, fw, t, width, height, baseRadius, rgb1, rgb2);
+    return;
+  }
   if (fw.style === 'fanMine') {
     renderFanMine(ctx, fw, t, width, height, baseRadius, rgb1, rgb2);
     return;
@@ -1029,7 +1606,7 @@ export function renderSingleFirework(
   }
 
   const launchX = fw.launchX * width;
-  const launchY = height * 0.9;
+  const launchY = height * 0.855;
   const targetX = fw.x * width;
   const targetY = fw.y * height;
 
@@ -1037,34 +1614,53 @@ export function renderSingleFirework(
     const dur = Math.max(0.05, fw.burstTime - fw.launchTime);
     const u = clamp01((t - fw.launchTime) / dur);
     const easeU = 1 - (1 - u) ** 1.7;
-    const rx = lerp(launchX, targetX, easeU) + Math.sin(u * 14 + fw.seed) * 3;
+    const isSpiral = fw.style === 'spiralComet';
+    const wiggle = isSpiral
+      ? Math.sin(u * 28 + fw.seed) * 14 * (1 - u * 0.35)
+      : Math.sin(u * 14 + fw.seed) * 3.5;
+    const rx = lerp(launchX, targetX, easeU) + wiggle;
     const ry = lerp(launchY, targetY, easeU);
 
-    const prevU = clamp01(u - 0.18);
+    const prevU = clamp01(u - (isSpiral ? 0.14 : 0.2));
     const prevEase = 1 - (1 - prevU) ** 1.7;
-    const px = lerp(launchX, targetX, prevEase);
+    const prevWiggle = isSpiral
+      ? Math.sin(prevU * 28 + fw.seed) * 14 * (1 - prevU * 0.35)
+      : Math.sin(prevU * 14 + fw.seed) * 3.5;
+    const px = lerp(launchX, targetX, prevEase) + prevWiggle;
     const py = lerp(launchY, targetY, prevEase);
 
     const grad = ctx.createLinearGradient(px, py, rx, ry);
     grad.addColorStop(0, 'rgba(255, 200, 100, 0)');
-    grad.addColorStop(0.65, 'rgba(255, 226, 130, 0.78)');
+    grad.addColorStop(0.65, isSpiral ? rgba(rgb1, 0.88) : 'rgba(255, 226, 130, 0.82)');
     grad.addColorStop(1, '#ffffff');
 
     ctx.strokeStyle = grad;
-    ctx.lineWidth = Math.max(2.2, baseRadius * 0.026);
+    ctx.lineWidth = Math.max(2.3, baseRadius * 0.026);
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(px, py);
     ctx.lineTo(rx, ry);
     ctx.stroke();
 
-    const headGlow = ctx.createRadialGradient(rx, ry, 0, rx, ry, 14);
+    // Shedding golden ember crumbs along the ascending rocket tail!
+    for (let c = 1; c <= 4; c++) {
+      const cu = clamp01(u - c * 0.045);
+      const ce = 1 - (1 - cu) ** 1.7;
+      const cx = lerp(launchX, targetX, ce) + Math.sin(cu * 32 + fw.seed + c * 2) * (c * 2.5);
+      const cy = lerp(launchY, targetY, ce) + c * 2;
+      ctx.fillStyle = `rgba(254, 224, 130, ${(0.65 - c * 0.13).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.max(1.1, 2.3 - c * 0.3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const headGlow = ctx.createRadialGradient(rx, ry, 0, rx, ry, 15);
     headGlow.addColorStop(0, '#ffffff');
-    headGlow.addColorStop(0.4, 'rgba(254, 240, 138, 0.8)');
+    headGlow.addColorStop(0.4, 'rgba(254, 240, 138, 0.84)');
     headGlow.addColorStop(1, 'rgba(254, 240, 138, 0)');
     ctx.fillStyle = headGlow;
     ctx.beginPath();
-    ctx.arc(rx, ry, 14, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 15, 0, Math.PI * 2);
     ctx.fill();
     return;
   }
@@ -1078,6 +1674,26 @@ export function renderSingleFirework(
 
   drawFlashAndRing(ctx, targetX, targetY, baseRadius, dt, fw.scale, rgb1, rgb2);
 
+  if (fw.style === 'ghostShell') {
+    renderGhostShell(ctx, fw, dt, maxLife, targetX, targetY, baseRadius, rgb1, rgb2);
+    return;
+  }
+  if (fw.style === 'spiralComet') {
+    renderSpiralComet(ctx, fw, dt, maxLife, targetX, targetY, baseRadius, rgb1, rgb2);
+    return;
+  }
+  if (fw.style === 'horsetail') {
+    renderHorsetail(ctx, fw, dt, maxLife, targetX, targetY, baseRadius, rgb1);
+    return;
+  }
+  if (fw.style === 'confettiShower') {
+    renderConfettiShower(ctx, fw, dt, maxLife, targetX, targetY, baseRadius, rgb1, rgb2);
+    return;
+  }
+  if (fw.style === 'tripleCrown') {
+    renderTripleCrown(ctx, fw, dt, maxLife, targetX, targetY, baseRadius, rgb1, rgb2);
+    return;
+  }
   if (fw.style === 'doubleRing') {
     renderDoubleRing(ctx, fw, dt, maxLife, targetX, targetY, baseRadius, rgb1, rgb2);
     return;
@@ -1105,9 +1721,9 @@ export function renderSingleFirework(
   const isBrocade = fw.style === 'brocade';
 
   const count = isKamuro
-    ? 128
+    ? 136
     : isBrocade
-      ? 96
+      ? 100
       : fw.style === 'palm'
         ? 26
         : fw.style === 'ring'
@@ -1260,7 +1876,7 @@ export function renderTextFirework(
   width: number,
   height: number
 ) {
-  const waveSpan = 0.42;
+  const waveSpan = 0.44;
   const totalLife = cue.holdDuration;
   if (t < cue.launchTime || t > cue.burstTime + waveSpan + totalLife) return;
 
@@ -1273,7 +1889,7 @@ export function renderTextFirework(
   const cloud = sampleTextFirework(cue.text);
 
   const maxBoxW = width * cue.maxWidthRatio;
-  const maxBoxH = height * (cloud.lines.length > 1 ? 0.25 : 0.165);
+  const maxBoxH = height * (cloud.lines.length > 1 ? 0.25 : 0.17);
   let boxW = maxBoxW;
   let boxH = boxW / cloud.aspect;
   if (boxH > maxBoxH) {
@@ -1281,7 +1897,37 @@ export function renderTextFirework(
     boxW = boxH * cloud.aspect;
   }
 
-  const rocketCount = 5;
+  // Luminous atmospheric ember aura framing the burning name in the night sky!
+  const overallDt = t - cue.burstTime;
+  if (overallDt >= 0 && overallDt < totalLife) {
+    const auraP = clamp01(overallDt / totalLife);
+    const auraAlpha = Math.sin(clamp01(overallDt / 0.45) * (Math.PI / 2)) *
+      (auraP > 0.72 ? 1 - (auraP - 0.72) / 0.28 : 1) *
+      0.26;
+    const auraR = Math.max(boxW * 0.65, boxH * 1.35);
+    const aura = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, auraR);
+    aura.addColorStop(0, rgba(rgb1, auraAlpha));
+    aura.addColorStop(0.5, rgba(rgb2, auraAlpha * 0.42));
+    aura.addColorStop(1, rgba(rgb1, 0));
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.ellipse(centerX, centerY, auraR, Math.max(36, boxH * 1.15), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (overallDt < 0.45) {
+      drawAnamorphicFlare(
+        ctx,
+        centerX,
+        centerY,
+        Math.min(width * 0.48, boxW * 0.72),
+        (1 - overallDt / 0.45) * 0.72,
+        rgb1
+      );
+    }
+  }
+
+  // 7 choreographed sky-writing launch rockets fanning out across the name!
+  const rocketCount = 7;
   for (let r = 0; r < rocketCount; r++) {
     const uSlot = r / (rocketCount - 1);
     const rocketBurst = cue.burstTime + uSlot * waveSpan;
@@ -1294,12 +1940,12 @@ export function renderTextFirework(
       const prevU = clamp01(u - 0.2);
       const prevEase = 1 - (1 - prevU) ** 1.75;
 
-      const lx = width * lerp(0.28, 0.72, uSlot);
-      const ly = height * 0.91;
-      const tx = centerX + (uSlot - 0.5) * boxW * 0.92;
+      const lx = width * lerp(0.24, 0.76, uSlot);
+      const ly = height * 0.855;
+      const tx = centerX + (uSlot - 0.5) * boxW * 0.94;
       const ty = centerY;
 
-      const arcX = Math.sin(u * Math.PI) * (uSlot - 0.5) * 32;
+      const arcX = Math.sin(u * Math.PI) * (uSlot - 0.5) * 34;
       const rx = lerp(lx, tx, easeU) + arcX;
       const ry = lerp(ly, ty, easeU);
       const px = lerp(lx, tx, prevEase);
@@ -1317,19 +1963,19 @@ export function renderTextFirework(
       ctx.lineTo(rx, ry);
       ctx.stroke();
 
-      drawFourPointStar(ctx, rx, ry, 8.5, '#fffbeb');
+      drawFourPointStar(ctx, rx, ry, 8.8, '#fffbeb');
     }
 
     const rdt = t - rocketBurst;
     if (rdt >= 0 && rdt < 0.75) {
-      const bx = centerX + (uSlot - 0.5) * boxW * 0.92;
+      const bx = centerX + (uSlot - 0.5) * boxW * 0.94;
       const by = centerY;
       const f = (1 - rdt / 0.75) ** 1.9;
       const rad = Math.max(boxH * 0.95, 78) * (0.45 + (1 - f) * 0.95);
 
       const bloom = ctx.createRadialGradient(bx, by, 0, bx, by, rad);
-      bloom.addColorStop(0, `rgba(255, 255, 248, ${(f * 0.85).toFixed(3)})`);
-      bloom.addColorStop(0.32, rgba(r % 2 === 0 ? rgb1 : rgb2, f * 0.45));
+      bloom.addColorStop(0, `rgba(255, 255, 248, ${(f * 0.88).toFixed(3)})`);
+      bloom.addColorStop(0.32, rgba(r % 2 === 0 ? rgb1 : rgb2, f * 0.46));
       bloom.addColorStop(0.7, rgba(goldRgb, f * 0.16));
       bloom.addColorStop(1, rgba(rgb1, 0));
       ctx.fillStyle = bloom;
@@ -1348,7 +1994,7 @@ export function renderTextFirework(
     }
   }
 
-  const baseSpark = Math.max(1.7, Math.min(width, height) * 0.0045);
+  const baseSpark = Math.max(1.8, Math.min(width, height) * 0.0048);
 
   for (let i = 0; i < cloud.points.length; i++) {
     const pt = cloud.points[i];
@@ -1357,15 +2003,15 @@ export function renderTextFirework(
     if (dt < 0 || dt > totalLife) continue;
 
     const progress = clamp01(dt / totalLife);
-    const clusterX = centerX + (Math.round(pt.letterU * 4) - 2) * (boxW * 0.22);
+    const clusterX = centerX + (Math.round(pt.letterU * 6) - 3) * (boxW * 0.15);
     const targetX = centerX + pt.nx * boxW;
     const targetY = centerY + pt.ny * boxH;
 
     const expand = easeOutQuart(clamp01(dt / 0.34));
-    const fadeOut = progress > 0.7 ? 1 - (progress - 0.7) / 0.3 : 1;
-    const gentleDroop = Math.max(0, dt - 0.28) ** 1.38 * (height * 0.0095);
+    const fadeOut = progress > 0.72 ? 1 - (progress - 0.72) / 0.28 : 1;
+    const gentleDroop = Math.max(0, dt - 0.28) ** 1.38 * (height * 0.009);
 
-    const lateScatter = progress > 0.66 ? (progress - 0.66) * 44 : 0;
+    const lateScatter = progress > 0.68 ? (progress - 0.68) * 44 : 0;
     const ang = pt.seed * Math.PI * 2;
 
     const x =
@@ -1381,40 +2027,41 @@ export function renderTextFirework(
 
     const col = pt.lineIndex % 2 === 1 || i % 5 === 0 ? rgb2 : rgb1;
 
-    if (pt.isEdge && dt > 0.22 && i % 4 === 0) {
+    // Shimmering champagne gold embers weeping gently down from edge letters
+    if (pt.isEdge && dt > 0.2 && i % 3 === 0) {
       const tearPhase = (dt * 1.15 + pt.seed * 2.4) % 1;
-      const tearLen = (14 + pt.seed * 24) * (1 - progress * 0.35);
-      const tx = x + Math.sin(tearPhase * 5 + i) * 3;
+      const tearLen = (15 + pt.seed * 28) * (1 - progress * 0.35);
+      const tx = x + Math.sin(tearPhase * 5 + i) * 3.5;
       const ty = y + tearPhase * tearLen;
       const tg = ctx.createLinearGradient(x, y, tx, ty);
-      tg.addColorStop(0, rgba(goldRgb, alpha * (1 - tearPhase) * 0.72));
+      tg.addColorStop(0, rgba(goldRgb, alpha * (1 - tearPhase) * 0.78));
       tg.addColorStop(1, rgba(goldRgb, 0));
       ctx.strokeStyle = tg;
-      ctx.lineWidth = Math.max(1, baseSpark * 0.65);
+      ctx.lineWidth = Math.max(1, baseSpark * 0.68);
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(tx, ty);
       ctx.stroke();
     }
 
-    const auraR = baseSpark * (pt.isEdge ? 2.5 : 2.0);
-    ctx.fillStyle = rgba(col, alpha * (pt.isEdge ? 0.52 : 0.34));
+    const auraR = baseSpark * (pt.isEdge ? 2.6 : 2.05);
+    ctx.fillStyle = rgba(col, alpha * (pt.isEdge ? 0.54 : 0.36));
     ctx.beginPath();
     ctx.arc(x, y, auraR, 0, Math.PI * 2);
     ctx.fill();
 
-    const coreR = baseSpark * (pt.isEdge ? 1.12 : 0.86) * (0.78 + twinkle * 0.42);
-    if (pt.isEdge && twinkle > 0.9 && i % 5 === 0) {
+    const coreR = baseSpark * (pt.isEdge ? 1.15 : 0.88) * (0.78 + twinkle * 0.42);
+    if (pt.isEdge && twinkle > 0.88 && i % 4 === 0) {
       drawFourPointStar(
         ctx,
         x,
         y,
-        coreR * 3.1,
+        coreR * 3.3,
         `rgba(255, 255, 252, ${alpha.toFixed(3)})`
       );
     } else {
       ctx.fillStyle =
-        dt < 0.28 || (pt.isEdge && twinkle > 0.74)
+        dt < 0.28 || (pt.isEdge && twinkle > 0.72)
           ? `rgba(255, 255, 250, ${alpha.toFixed(3)})`
           : rgba(col, alpha);
       ctx.beginPath();
@@ -1445,24 +2092,29 @@ export function renderAllFireworks(
     renderTextFirework(ctx, tfw, t, width, height);
   }
 
+  // Endless championship celebration loop after the finale!
   if (t > totalDuration - 0.5) {
-    const loopStart = Math.floor(Math.max(0, t - totalDuration) / 1.15);
+    const loopStart = Math.floor(Math.max(0, t - totalDuration) / 1.1);
     const styles: FireworkStyle[] = [
-      'brocade',
+      'tripleCrown',
+      'ghostShell',
+      'spiralComet',
+      'xCross',
       'doubleRing',
       'kamuro',
       'crossette',
       'strobePeony',
       'saturn',
+      'horsetail',
       'heart',
       'star',
       'sweepingWave',
       'goldCurtain',
-      'crackle',
+      'confettiShower',
       'fanMine',
     ];
     for (let slot = Math.max(0, loopStart - 2); slot <= loopStart + 2; slot++) {
-      const burstTime = totalDuration + 0.4 + slot * 1.15;
+      const burstTime = totalDuration + 0.35 + slot * 1.1;
       const rng = mulberry32(99173 + slot * 7919);
       const col1 = palette.burstColors[slot % palette.burstColors.length];
       const col2 = palette.burstColors[(slot + 2) % palette.burstColors.length];
@@ -1471,23 +2123,28 @@ export function renderAllFireworks(
         id: 10000 + slot,
         launchTime:
           burstTime -
-          (style === 'fanMine' || style === 'sweepingWave' ? 0.25 : 0.65),
+          (style === 'fanMine' || style === 'sweepingWave' || style === 'xCross'
+            ? 0.25
+            : 0.65),
         burstTime,
         launchX: 0.14 + rng() * 0.72,
         x:
-          style === 'fanMine' || style === 'sweepingWave' || style === 'goldCurtain'
+          style === 'fanMine' ||
+          style === 'sweepingWave' ||
+          style === 'goldCurtain' ||
+          style === 'xCross'
             ? 0.5
             : 0.14 + rng() * 0.72,
         y:
-          style === 'fanMine'
-            ? 0.4
+          style === 'fanMine' || style === 'xCross'
+            ? 0.39
             : style === 'goldCurtain'
-              ? 0.16
+              ? 0.15
               : 0.14 + rng() * 0.24,
         style,
         color: col1,
         secondaryColor: col2,
-        scale: 0.94 + rng() * 0.36,
+        scale: 0.96 + rng() * 0.38,
         seed: 55000 + slot * 131,
         hasWhistle: false,
         volume: 0.3,

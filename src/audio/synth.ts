@@ -34,7 +34,7 @@ function connectWithPan(
 ) {
   if (typeof ctx.createStereoPanner === 'function') {
     const panner = ctx.createStereoPanner();
-    panner.pan.value = Math.max(-0.75, Math.min(0.75, (panX - 0.5) * 1.4));
+    panner.pan.value = Math.max(-0.78, Math.min(0.78, (panX - 0.5) * 1.48));
     source.connect(panner);
     panner.connect(dest);
   } else {
@@ -51,15 +51,15 @@ function scheduleCountdownBeat(
   const kickOsc = ctx.createOscillator();
   const kickGain = ctx.createGain();
   kickOsc.type = 'sine';
-  kickOsc.frequency.setValueAtTime(155, time);
-  kickOsc.frequency.exponentialRampToValueAtTime(42, time + 0.18);
+  kickOsc.frequency.setValueAtTime(160, time);
+  kickOsc.frequency.exponentialRampToValueAtTime(40, time + 0.19);
   kickGain.gain.setValueAtTime(0.0001, time);
-  kickGain.gain.linearRampToValueAtTime(0.55, time + 0.01);
-  kickGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
+  kickGain.gain.linearRampToValueAtTime(0.56, time + 0.01);
+  kickGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.23);
   kickOsc.connect(kickGain);
   kickGain.connect(dest);
   kickOsc.start(time);
-  kickOsc.stop(time + 0.24);
+  kickOsc.stop(time + 0.25);
 
   const freqs: Record<number, number> = {
     5: 523.25,
@@ -74,12 +74,12 @@ function scheduleCountdownBeat(
   chime.type = 'triangle';
   chime.frequency.setValueAtTime(freq, time);
   chimeGain.gain.setValueAtTime(0.0001, time);
-  chimeGain.gain.linearRampToValueAtTime(0.22, time + 0.01);
-  chimeGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.3);
+  chimeGain.gain.linearRampToValueAtTime(0.24, time + 0.01);
+  chimeGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.32);
   chime.connect(chimeGain);
   chimeGain.connect(dest);
   chime.start(time);
-  chime.stop(time + 0.32);
+  chime.stop(time + 0.34);
 }
 
 function scheduleCountdownRiserAndCheer(
@@ -89,7 +89,7 @@ function scheduleCountdownRiserAndCheer(
   timeline: ShowTimeline,
   offset: number
 ) {
-  const riserStart = offset + Math.max(0.15, timeline.midnightTime - 1.6);
+  const riserStart = offset + Math.max(0.15, timeline.midnightTime - 1.65);
   const riserEnd = offset + timeline.midnightTime;
   const riserSrc = ctx.createBufferSource();
   riserSrc.buffer = noiseBuffer;
@@ -97,13 +97,13 @@ function scheduleCountdownRiserAndCheer(
 
   const bp = ctx.createBiquadFilter();
   bp.type = 'bandpass';
-  bp.Q.value = 3.2;
+  bp.Q.value = 3.4;
   bp.frequency.setValueAtTime(340, riserStart);
-  bp.frequency.exponentialRampToValueAtTime(3500, riserEnd);
+  bp.frequency.exponentialRampToValueAtTime(3800, riserEnd);
 
   const rGain = ctx.createGain();
   rGain.gain.setValueAtTime(0.0001, riserStart);
-  rGain.gain.linearRampToValueAtTime(0.2, riserEnd - 0.04);
+  rGain.gain.linearRampToValueAtTime(0.22, riserEnd - 0.04);
   rGain.gain.exponentialRampToValueAtTime(0.0001, riserEnd + 0.08);
 
   riserSrc.connect(bp);
@@ -119,17 +119,17 @@ function scheduleCountdownRiserAndCheer(
   const cFilter = ctx.createBiquadFilter();
   cFilter.type = 'bandpass';
   cFilter.frequency.setValueAtTime(950, cheerStart);
-  cFilter.frequency.linearRampToValueAtTime(1450, cheerStart + 0.8);
+  cFilter.frequency.linearRampToValueAtTime(1500, cheerStart + 0.8);
   cFilter.Q.value = 0.9;
   const cGain = ctx.createGain();
   cGain.gain.setValueAtTime(0.0001, cheerStart);
-  cGain.gain.linearRampToValueAtTime(0.15, cheerStart + 0.25);
-  cGain.gain.exponentialRampToValueAtTime(0.0001, cheerStart + 1.8);
+  cGain.gain.linearRampToValueAtTime(0.16, cheerStart + 0.25);
+  cGain.gain.exponentialRampToValueAtTime(0.0001, cheerStart + 1.85);
   cheerSrc.connect(cFilter);
   cFilter.connect(cGain);
   cGain.connect(dest);
   cheerSrc.start(cheerStart);
-  cheerSrc.stop(cheerStart + 1.85);
+  cheerSrc.stop(cheerStart + 1.9);
 }
 
 function scheduleTorotot(
@@ -199,6 +199,27 @@ function scheduleTorotot(
   noise.stop(end);
 }
 
+function scheduleSubBoom(
+  ctx: BaseAudioContext,
+  dest: AudioNode,
+  burst: number,
+  volume: number,
+  startFreq = 115
+) {
+  const sub = ctx.createOscillator();
+  const subGain = ctx.createGain();
+  sub.type = 'sine';
+  sub.frequency.setValueAtTime(startFreq, burst);
+  sub.frequency.exponentialRampToValueAtTime(32, burst + 0.26);
+  subGain.gain.setValueAtTime(0.0001, burst);
+  subGain.gain.linearRampToValueAtTime(0.34 * volume, burst + 0.01);
+  subGain.gain.exponentialRampToValueAtTime(0.0001, burst + 0.29);
+  sub.connect(subGain);
+  subGain.connect(dest);
+  sub.start(burst);
+  sub.stop(burst + 0.31);
+}
+
 function scheduleFireworkSound(
   ctx: BaseAudioContext,
   noiseBuffer: AudioBuffer,
@@ -209,14 +230,28 @@ function scheduleFireworkSound(
   const launch = offset + fw.launchTime;
   const burst = offset + fw.burstTime;
 
-  if (fw.hasWhistle && burst - launch > 0.22) {
+  // Warbling tourbillon corkscrew whistle for spiralComet, or pure whistle for rockets!
+  if ((fw.hasWhistle || fw.style === 'spiralComet') && burst - launch > 0.2) {
     const wOsc = ctx.createOscillator();
     const wGain = ctx.createGain();
-    wOsc.type = 'sine';
-    wOsc.frequency.setValueAtTime(820, launch);
-    wOsc.frequency.exponentialRampToValueAtTime(2450, burst - 0.05);
+    wOsc.type = fw.style === 'spiralComet' ? 'triangle' : 'sine';
+    wOsc.frequency.setValueAtTime(fw.style === 'spiralComet' ? 680 : 820, launch);
+    wOsc.frequency.exponentialRampToValueAtTime(
+      fw.style === 'spiralComet' ? 2850 : 2450,
+      burst - 0.04
+    );
+    if (fw.style === 'spiralComet') {
+      const vib = ctx.createOscillator();
+      const vibG = ctx.createGain();
+      vib.frequency.value = 24;
+      vibG.gain.value = 140;
+      vib.connect(vibG);
+      vibG.connect(wOsc.frequency);
+      vib.start(launch);
+      vib.stop(burst + 0.02);
+    }
     wGain.gain.setValueAtTime(0.0001, launch);
-    wGain.gain.linearRampToValueAtTime(0.055 * fw.volume, launch + 0.08);
+    wGain.gain.linearRampToValueAtTime(0.06 * fw.volume, launch + 0.08);
     wGain.gain.exponentialRampToValueAtTime(0.0001, burst);
     wOsc.connect(wGain);
     connectWithPan(ctx, wGain, dest, fw.x);
@@ -224,41 +259,75 @@ function scheduleFireworkSound(
     wOsc.stop(burst + 0.02);
   }
 
+  // Primary pyrotechnic burst boom
   const boomNoise = ctx.createBufferSource();
   boomNoise.buffer = noiseBuffer;
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.setValueAtTime(980, burst);
-  lp.frequency.exponentialRampToValueAtTime(105, burst + 0.72);
+  lp.frequency.setValueAtTime(1020, burst);
+  lp.frequency.exponentialRampToValueAtTime(100, burst + 0.74);
 
   const boomGain = ctx.createGain();
-  const peak = 0.4 * fw.volume * Math.min(1.25, fw.scale);
+  const peak = 0.42 * fw.volume * Math.min(1.28, fw.scale);
   boomGain.gain.setValueAtTime(0.0001, burst);
-  boomGain.gain.linearRampToValueAtTime(peak, burst + 0.015);
-  boomGain.gain.exponentialRampToValueAtTime(0.0001, burst + 0.82);
+  boomGain.gain.linearRampToValueAtTime(peak, burst + 0.014);
+  boomGain.gain.exponentialRampToValueAtTime(0.0001, burst + 0.84);
 
   boomNoise.connect(lp);
   lp.connect(boomGain);
   connectWithPan(ctx, boomGain, dest, fw.x);
   boomNoise.start(burst);
-  boomNoise.stop(burst + 0.86);
+  boomNoise.stop(burst + 0.88);
 
   if (fw.scale >= 0.95) {
-    const sub = ctx.createOscillator();
-    const subGain = ctx.createGain();
-    sub.type = 'sine';
-    sub.frequency.setValueAtTime(112, burst);
-    sub.frequency.exponentialRampToValueAtTime(32, burst + 0.25);
-    subGain.gain.setValueAtTime(0.0001, burst);
-    subGain.gain.linearRampToValueAtTime(0.32 * fw.volume, burst + 0.01);
-    subGain.gain.exponentialRampToValueAtTime(0.0001, burst + 0.28);
-    sub.connect(subGain);
-    subGain.connect(dest);
-    sub.start(burst);
-    sub.stop(burst + 0.3);
+    scheduleSubBoom(ctx, dest, burst, fw.volume);
   }
 
-  if (fw.style === 'fanMine' || fw.style === 'sweepingWave') {
+  // Championship multi-stage shell signatures!
+  if (fw.style === 'tripleCrown') {
+    for (const [delay, freq, vMul] of [
+      [0.26, 128, 0.86],
+      [0.52, 142, 0.95],
+    ] as const) {
+      const bt = burst + delay;
+      scheduleSubBoom(ctx, dest, bt, fw.volume * vMul, freq);
+      const bn = ctx.createBufferSource();
+      bn.buffer = noiseBuffer;
+      const flt = ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(1250, bt);
+      flt.frequency.exponentialRampToValueAtTime(160, bt + 0.55);
+      const bg = ctx.createGain();
+      bg.gain.setValueAtTime(0.0001, bt);
+      bg.gain.linearRampToValueAtTime(0.32 * fw.volume * vMul, bt + 0.012);
+      bg.gain.exponentialRampToValueAtTime(0.0001, bt + 0.6);
+      bn.connect(flt);
+      flt.connect(bg);
+      connectWithPan(ctx, bg, dest, fw.x);
+      bn.start(bt);
+      bn.stop(bt + 0.64);
+    }
+  } else if (fw.style === 'xCross') {
+    const shots = 6;
+    for (let r = 0; r < shots; r++) {
+      const rt = burst + r * 0.075;
+      const popSrc = ctx.createBufferSource();
+      popSrc.buffer = noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1150 + r * 260;
+      bp.Q.value = 2.0;
+      const pg = ctx.createGain();
+      pg.gain.setValueAtTime(0.0001, rt);
+      pg.gain.linearRampToValueAtTime(0.2 * fw.volume, rt + 0.01);
+      pg.gain.exponentialRampToValueAtTime(0.0001, rt + 0.16);
+      popSrc.connect(bp);
+      bp.connect(pg);
+      connectWithPan(ctx, pg, dest, r % 2 === 0 ? 0.2 : 0.8);
+      popSrc.start(rt);
+      popSrc.stop(rt + 0.18);
+    }
+  } else if (fw.style === 'fanMine' || fw.style === 'sweepingWave') {
     const shots = fw.style === 'sweepingWave' ? 9 : 7;
     const step = fw.style === 'sweepingWave' ? 0.1 : 0.065;
     for (let r = 0; r < shots; r++) {
@@ -279,24 +348,41 @@ function scheduleFireworkSound(
       popSrc.start(rt);
       popSrc.stop(rt + 0.18);
     }
-  } else if (fw.style === 'goldCurtain') {
+  } else if (fw.style === 'goldCurtain' || fw.style === 'horsetail') {
     const sizzleSrc = ctx.createBufferSource();
     sizzleSrc.buffer = noiseBuffer;
     sizzleSrc.loop = true;
     const hp = ctx.createBiquadFilter();
     hp.type = 'bandpass';
-    hp.frequency.setValueAtTime(3400, burst);
-    hp.frequency.exponentialRampToValueAtTime(1600, burst + 1.8);
+    hp.frequency.setValueAtTime(fw.style === 'horsetail' ? 2900 : 3400, burst);
+    hp.frequency.exponentialRampToValueAtTime(1450, burst + 1.8);
     hp.Q.value = 1.4;
     const sg = ctx.createGain();
     sg.gain.setValueAtTime(0.0001, burst);
-    sg.gain.linearRampToValueAtTime(0.12 * fw.volume, burst + 0.15);
+    sg.gain.linearRampToValueAtTime(0.13 * fw.volume, burst + 0.15);
     sg.gain.exponentialRampToValueAtTime(0.0001, burst + 1.85);
     sizzleSrc.connect(hp);
     hp.connect(sg);
-    sg.connect(dest);
+    connectWithPan(ctx, sg, dest, fw.x);
     sizzleSrc.start(burst);
     sizzleSrc.stop(burst + 1.9);
+  } else if (fw.style === 'ghostShell' || fw.style === 'confettiShower') {
+    // Crystalline shimmer glitter as Ghost Shell changes color or metallic confetti flutters!
+    const shimT = burst + (fw.style === 'ghostShell' ? 0.34 : 0.1);
+    const notes = fw.style === 'ghostShell' ? [1318.5, 1760, 2093] : [1567.98, 2093, 2637];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, shimT + idx * 0.06);
+      g.gain.setValueAtTime(0.0001, shimT + idx * 0.06);
+      g.gain.linearRampToValueAtTime(0.045 * fw.volume, shimT + idx * 0.06 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, shimT + idx * 0.06 + 0.45);
+      osc.connect(g);
+      connectWithPan(ctx, g, dest, fw.x);
+      osc.start(shimT + idx * 0.06);
+      osc.stop(shimT + idx * 0.06 + 0.48);
+    });
   } else if (
     fw.style === 'crackle' ||
     fw.style === 'chrysanthemum' ||
@@ -304,7 +390,8 @@ function scheduleFireworkSound(
     fw.style === 'kamuro' ||
     fw.style === 'brocade' ||
     fw.style === 'strobePeony' ||
-    fw.style === 'doubleRing'
+    fw.style === 'doubleRing' ||
+    fw.style === 'spiralComet'
   ) {
     const rng = mulberry32(fw.seed ^ 0x9e3779b9);
     const pops =
@@ -312,7 +399,7 @@ function scheduleFireworkSound(
         ? 10
         : fw.style === 'crossette'
           ? 8
-          : fw.style === 'kamuro'
+          : fw.style === 'kamuro' || fw.style === 'spiralComet'
             ? 7
             : 5;
     const baseDelay = fw.style === 'crossette' ? 0.38 : 0.16;
@@ -343,10 +430,7 @@ function scheduleFireworkSound(
 
 /**
  * Lush, full-produced BPM-locked Concert Soundtrack baked into exported 9:16 IG/FB Story MP4s!
- * - 'anthem' (SB19 Memories, Shooting for the Stars, MAPA, Multo): warm detuned stadium synth
- *   chord pads (I - V - vi - IV), sparkling piano/bell arpeggios, emotional bass swells & drums!
- * - 'hype' (ULTI AGAD, Hev Abi, O Side Mafia, Budots): punchy 808 sub-bass slides, crisp festival
- *   kicks/claps/hi-hats at the exact song BPM, and bright synth festival stabs!
+ * Features dramatic Midnight stadium swells, PyroDrop crash impacts, and Grand Finale crescendo.
  */
 function scheduleConcertBackingMusic(
   ctx: BaseAudioContext,
@@ -362,7 +446,6 @@ function scheduleConcertBackingMusic(
   const eighth = beatDur / 2;
   const isHype = timeline.musicStyle === 'hype';
 
-  // Warm lush C-major / A-minor anthemic chords (I -> V -> vi -> IV)
   const anthemChords = [
     [261.63, 329.63, 392.0, 493.88], // Cmaj7
     [196.0, 293.66, 392.0, 493.88], // G(add9)
@@ -375,18 +458,40 @@ function scheduleConcertBackingMusic(
     880.0, 783.99, 659.25, 523.25, 587.33, 659.25, 783.99, 1046.5,
   ];
 
-  // Energetic festival minor/hyped progression for ULTI AGAD / Geng Geng / Budots
   const hypeRoots = [110.0, 110.0, 87.31, 98.0];
   const hypeStabs = [
-    [220.0, 261.63, 329.63], // Am
-    [220.0, 329.63, 440.0], // A5
-    [174.61, 220.0, 261.63], // F
-    [196.0, 246.94, 293.66], // G
+    [220.0, 261.63, 329.63],
+    [220.0, 329.63, 440.0],
+    [174.61, 220.0, 261.63],
+    [196.0, 246.94, 293.66],
   ];
   const hypeLead = [
     440.0, 523.25, 659.25, 523.25, 440.0, 392.0, 440.0, 659.25,
     587.33, 523.25, 440.0, 392.0, 440.0, 523.25, 659.25, 880.0,
   ];
+
+  // Concert Crash Cymbals at Midnight, PyroDrop Opening & Grand Finale Ignition!
+  for (const hitT of [
+    timeline.midnightTime,
+    timeline.acts.pyroDrop.start,
+    timeline.acts.finale.start,
+  ]) {
+    const absHit = offset + hitT;
+    const crash = ctx.createBufferSource();
+    crash.buffer = noiseBuffer;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 4200;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.0001, absHit);
+    cg.gain.linearRampToValueAtTime(0.16, absHit + 0.015);
+    cg.gain.exponentialRampToValueAtTime(0.0001, absHit + 1.35);
+    crash.connect(hp);
+    hp.connect(cg);
+    cg.connect(dest);
+    crash.start(absHit);
+    crash.stop(absHit + 1.4);
+  }
 
   // Layer 1: Warm Stadium Chord Pads every 4 beats (1 bar)
   const barDur = beatDur * 4;
@@ -398,16 +503,25 @@ function scheduleConcertBackingMusic(
       (bt < timeline.acts.hirit.start ||
         (bt >= timeline.acts.pyroDrop.start && bt < timeline.acts.message.start) ||
         bt >= timeline.acts.finale.start);
+    const isFinale = bt >= timeline.acts.finale.start - 0.2;
     const chord = isHype
       ? hypeStabs[barIdx % hypeStabs.length]
       : anthemChords[barIdx % anthemChords.length];
-    const padDur = Math.min(barDur + 0.12, endBeat - bt + 0.15);
+    const padDur = Math.min(barDur + 0.14, endBeat - bt + 0.15);
 
     const padFilter = ctx.createBiquadFilter();
     padFilter.type = 'lowpass';
-    padFilter.frequency.setValueAtTime(isDrop ? 2400 : 1450, absT);
+    padFilter.frequency.setValueAtTime(isFinale ? 3200 : isDrop ? 2500 : 1500, absT);
     const padGain = ctx.createGain();
-    const peakPad = isHype ? 0.055 : isDrop ? 0.088 : 0.068;
+    const peakPad = isHype
+      ? isFinale
+        ? 0.072
+        : 0.058
+      : isFinale
+        ? 0.105
+        : isDrop
+          ? 0.09
+          : 0.068;
     padGain.gain.setValueAtTime(0.0001, absT);
     padGain.gain.linearRampToValueAtTime(peakPad, absT + 0.14);
     padGain.gain.setValueAtTime(peakPad * 0.85, absT + Math.max(0.2, padDur - 0.25));
@@ -418,7 +532,7 @@ function scheduleConcertBackingMusic(
     chord.forEach((freq, nIdx) => {
       const osc = ctx.createOscillator();
       osc.type = isHype ? 'sawtooth' : nIdx % 2 === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(freq * (1 + (nIdx - 1.5) * 0.003), absT);
+      osc.frequency.setValueAtTime(freq * (1 + (nIdx - 1.5) * 0.0035), absT);
       osc.connect(padFilter);
       osc.start(absT);
       osc.stop(absT + padDur + 0.05);
@@ -439,15 +553,14 @@ function scheduleConcertBackingMusic(
       t >= timeline.acts.finale.start;
     const bar = Math.floor(step / 8);
 
-    // Punchy Kick / 808 Bass on beats
     if (!isPreMidnight && !isMessage && (step % 2 === 0 || (isHype && step % 8 === 3))) {
       const kick = ctx.createOscillator();
       const kg = ctx.createGain();
       kick.type = 'sine';
-      kick.frequency.setValueAtTime(isHype ? 150 : 132, absT);
-      kick.frequency.exponentialRampToValueAtTime(42, absT + (isHype ? 0.16 : 0.12));
+      kick.frequency.setValueAtTime(isHype ? 152 : 134, absT);
+      kick.frequency.exponentialRampToValueAtTime(40, absT + (isHype ? 0.16 : 0.12));
       kg.gain.setValueAtTime(0.0001, absT);
-      kg.gain.linearRampToValueAtTime(isPeak ? 0.28 : 0.2, absT + 0.008);
+      kg.gain.linearRampToValueAtTime(isPeak ? 0.29 : 0.2, absT + 0.008);
       kg.gain.exponentialRampToValueAtTime(0.0001, absT + (isHype ? 0.2 : 0.15));
       kick.connect(kg);
       kg.connect(dest);
@@ -455,7 +568,6 @@ function scheduleConcertBackingMusic(
       kick.stop(absT + 0.22);
     }
 
-    // Deep Sub-Bass Groove
     if (step % 4 === 0 && !isPreMidnight) {
       const bFreq = isHype
         ? hypeRoots[bar % hypeRoots.length]
@@ -465,7 +577,7 @@ function scheduleConcertBackingMusic(
       bass.type = isHype ? 'triangle' : 'sine';
       bass.frequency.setValueAtTime(bFreq, absT);
       bGain.gain.setValueAtTime(0.0001, absT);
-      bGain.gain.linearRampToValueAtTime(isMessage ? 0.08 : 0.15, absT + 0.018);
+      bGain.gain.linearRampToValueAtTime(isMessage ? 0.085 : 0.16, absT + 0.018);
       bGain.gain.exponentialRampToValueAtTime(0.0001, absT + beatDur * 1.85);
       bass.connect(bGain);
       bGain.connect(dest);
@@ -473,7 +585,6 @@ function scheduleConcertBackingMusic(
       bass.stop(absT + beatDur * 1.9);
     }
 
-    // Festival Snare / Clap on backbeat (beats 2 & 4)
     if (!isPreMidnight && !isMessage && step % 4 === 2) {
       const clap = ctx.createBufferSource();
       clap.buffer = noiseBuffer;
@@ -483,7 +594,7 @@ function scheduleConcertBackingMusic(
       bp.Q.value = 1.2;
       const cg = ctx.createGain();
       cg.gain.setValueAtTime(0.0001, absT);
-      cg.gain.linearRampToValueAtTime(isPeak ? 0.14 : 0.09, absT + 0.006);
+      cg.gain.linearRampToValueAtTime(isPeak ? 0.145 : 0.09, absT + 0.006);
       cg.gain.exponentialRampToValueAtTime(0.0001, absT + 0.13);
       clap.connect(bp);
       bp.connect(cg);
@@ -492,7 +603,6 @@ function scheduleConcertBackingMusic(
       clap.stop(absT + 0.15);
     }
 
-    // Sparkling Bell/Piano Arpeggio or Hype Synth Hook
     if (step % 2 === 0 || (isPeak && step % 4 === 3)) {
       const leadArr = isHype ? hypeLead : anthemLead;
       const freq = leadArr[step % leadArr.length];
@@ -501,11 +611,11 @@ function scheduleConcertBackingMusic(
       osc.type = isHype ? 'sawtooth' : isMessage ? 'sine' : 'triangle';
       const lpf = ctx.createBiquadFilter();
       lpf.type = 'lowpass';
-      lpf.frequency.setValueAtTime(isHype ? 2600 : 3200, absT);
+      lpf.frequency.setValueAtTime(isHype ? 2700 : 3400, absT);
       osc.frequency.setValueAtTime(freq, absT);
       gain.gain.setValueAtTime(0.0001, absT);
       gain.gain.linearRampToValueAtTime(
-        isMessage ? 0.075 : isPeak ? 0.115 : 0.082,
+        isMessage ? 0.075 : isPeak ? 0.12 : 0.084,
         absT + 0.012
       );
       gain.gain.exponentialRampToValueAtTime(
@@ -519,7 +629,6 @@ function scheduleConcertBackingMusic(
       osc.stop(absT + beatDur * 1.2);
     }
 
-    // Crisp Hi-Hat Shimmer
     if (!isPreMidnight && !isMessage && (step % 2 === 1 || (isHype && isPeak))) {
       const sh = ctx.createBufferSource();
       sh.buffer = noiseBuffer;
@@ -528,7 +637,7 @@ function scheduleConcertBackingMusic(
       hp.frequency.value = 6400;
       const sg = ctx.createGain();
       sg.gain.setValueAtTime(0.0001, absT);
-      sg.gain.linearRampToValueAtTime(isPeak ? 0.045 : 0.028, absT + 0.004);
+      sg.gain.linearRampToValueAtTime(isPeak ? 0.048 : 0.028, absT + 0.004);
       sg.gain.exponentialRampToValueAtTime(0.0001, absT + 0.05);
       sh.connect(hp);
       hp.connect(sg);
@@ -593,7 +702,7 @@ export function scheduleShowAudio(
         style: 'crackle',
         color: tfw.color,
         secondaryColor: tfw.secondaryColor,
-        scale: 1.32,
+        scale: 1.34,
         seed: tfw.seed,
         hasWhistle: true,
         volume: 0.9,
@@ -625,6 +734,7 @@ export function scheduleShowAudio(
 export class LiveAudioController {
   private ctx: AudioContext | null = null;
   private outGain: GainNode | null = null;
+  private liveNoise: AudioBuffer | null = null;
   private muted = false;
   private hasScheduled = false;
 
@@ -632,10 +742,6 @@ export class LiveAudioController {
     return this.muted;
   }
 
-  /**
-   * Call SYNCHRONOUSLY inside a click/tap gesture so Safari & mobile WebViews
-   * unlock Web Audio even if we wait briefly for YouTube music to confirm PLAYING.
-   */
   public unlockFromTap(): void {
     const AudioCtx =
       window.AudioContext ||
@@ -646,6 +752,7 @@ export class LiveAudioController {
     if (!this.ctx || this.hasScheduled) {
       this.stop();
       this.ctx = new AudioCtx();
+      this.liveNoise = null;
       this.hasScheduled = false;
     }
     if (this.ctx.state === 'suspended') {
@@ -666,6 +773,7 @@ export class LiveAudioController {
     if (!this.ctx || this.hasScheduled) {
       this.stop();
       this.ctx = new AudioCtx();
+      this.liveNoise = null;
     }
 
     const ctx = this.ctx;
@@ -678,9 +786,44 @@ export class LiveAudioController {
     outGain.connect(ctx.destination);
 
     this.outGain = outGain;
+    this.liveNoise = createNoiseBuffer(ctx, 1.4);
     this.hasScheduled = true;
 
     scheduleShowAudio(ctx, timeline, outGain, ctx.currentTime + 0.02, options);
+  }
+
+  /**
+   * Fires an instant stereo-panned firework boom + shimmer crackle whenever
+   * the viewer taps anywhere in the live PyroMusical sky!
+   */
+  public playInteractiveShell(panX: number): void {
+    if (this.muted || !this.ctx || !this.outGain) return;
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+    const noise = this.liveNoise ?? (this.liveNoise = createNoiseBuffer(this.ctx, 1.2));
+    const now = this.ctx.currentTime + 0.01;
+    scheduleFireworkSound(
+      this.ctx,
+      noise,
+      this.outGain,
+      {
+        id: 88000,
+        launchTime: 0,
+        burstTime: 0.06,
+        launchX: panX,
+        x: panX,
+        y: 0.3,
+        style: 'strobePeony',
+        color: '#fef08a',
+        secondaryColor: '#38bdf8',
+        scale: 1.12,
+        seed: Math.floor(now * 1000) % 99991,
+        hasWhistle: false,
+        volume: 0.68,
+      },
+      now
+    );
   }
 
   public setMuted(mute: boolean): void {
@@ -704,6 +847,7 @@ export class LiveAudioController {
       }
       this.ctx = null;
       this.outGain = null;
+      this.liveNoise = null;
       this.hasScheduled = false;
     }
   }

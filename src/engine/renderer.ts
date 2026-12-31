@@ -4,6 +4,7 @@ import { renderShowCards } from './cards';
 import { computeCameraImpact, renderAllFireworks } from './fireworks';
 import { mulberry32 } from './prng';
 import {
+  renderConcertLaserShow,
   renderConcertSpotlights,
   renderFloatingLanterns,
   renderPinoyStreet,
@@ -21,13 +22,13 @@ interface StarPoint {
 const STAR_FIELD: StarPoint[] = (() => {
   const rng = mulberry32(20270101);
   const stars: StarPoint[] = [];
-  for (let i = 0; i < 95; i++) {
+  for (let i = 0; i < 115; i++) {
     stars.push({
       x: rng(),
-      y: rng() * 0.7,
-      r: 0.7 + rng() * 1.7,
+      y: rng() * 0.68,
+      r: 0.65 + rng() * 1.75,
       phase: rng() * Math.PI * 2,
-      speed: 1.5 + rng() * 3.8,
+      speed: 1.5 + rng() * 4.0,
     });
   }
   return stars;
@@ -102,16 +103,52 @@ function getOrCreateTrailBuffer(
   if (mustReset) {
     buf.ctx.clearRect(0, 0, width, height);
   } else {
-    // Silky long-exposure persistence fade (destination-out keeps sky crisp & dark!)
+    // Silky long-exposure persistence fade (keeps sky crisp & dark!)
     buf.ctx.save();
     buf.ctx.globalCompositeOperation = 'destination-out';
-    buf.ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    buf.ctx.fillStyle = 'rgba(0, 0, 0, 0.21)';
     buf.ctx.fillRect(0, 0, width, height);
     buf.ctx.restore();
   }
 
   buf.lastT = t;
   return buf;
+}
+
+function drawShootingStar(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  t: number
+) {
+  const cycle = t % 6.4;
+  if (cycle > 0.82) return;
+  const u = cycle / 0.82;
+  const seed = Math.floor(t / 6.4);
+  const startX = width * (0.14 + ((seed * 37) % 62) / 100);
+  const startY = height * (0.06 + ((seed * 19) % 18) / 100);
+  const dx = width * 0.24 * (seed % 2 === 0 ? 1 : -1);
+  const dy = height * 0.13;
+
+  const hx = startX + dx * u;
+  const hy = startY + dy * u;
+  const tailU = Math.max(0, u - 0.28);
+  const tx = startX + dx * tailU;
+  const ty = startY + dy * tailU;
+  const alpha = Math.sin(u * Math.PI) * 0.82;
+
+  ctx.save();
+  const g = ctx.createLinearGradient(tx, ty, hx, hy);
+  g.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  g.addColorStop(1, `rgba(255, 252, 235, ${alpha.toFixed(3)})`);
+  ctx.strokeStyle = g;
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(tx, ty);
+  ctx.lineTo(hx, hy);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawFireworksWithTrails(
@@ -124,7 +161,7 @@ function drawFireworksWithTrails(
   palette: (typeof PALETTES)[keyof typeof PALETTES],
   totalDuration: number,
   mode: 'show' | 'cover'
-) {
+): HTMLCanvasElement | null {
   const trailBuf = getOrCreateTrailBuffer(ctx, width, height, t, mode);
   if (trailBuf) {
     renderAllFireworks(
@@ -141,18 +178,20 @@ function drawFireworksWithTrails(
     ctx.globalCompositeOperation = 'lighter';
     ctx.drawImage(trailBuf.canvas, 0, 0, width, height);
     ctx.restore();
-  } else {
-    renderAllFireworks(
-      ctx,
-      t,
-      width,
-      height,
-      fireworks,
-      textFireworks,
-      palette,
-      totalDuration
-    );
+    return trailBuf.canvas;
   }
+
+  renderAllFireworks(
+    ctx,
+    t,
+    width,
+    height,
+    fireworks,
+    textFireworks,
+    palette,
+    totalDuration
+  );
+  return null;
 }
 
 export function renderShowFrame(
@@ -173,15 +212,30 @@ export function renderShowFrame(
 
   ctx.save();
 
-  // 1. Deep tropical midnight sky gradient
+  // 1. Deep tropical Manila Bay midnight sky gradient
   const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
   skyGrad.addColorStop(0, palette.skyTop);
-  skyGrad.addColorStop(0.55, palette.skyMid);
+  skyGrad.addColorStop(0.52, palette.skyMid);
   skyGrad.addColorStop(1, palette.skyHorizon);
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle camera shake on huge midnight/sky-name shell impacts
+  // Subtle upper-sky cosmic twilight glow
+  const nebula = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.16,
+    0,
+    width * 0.5,
+    height * 0.16,
+    Math.max(width, height) * 0.58
+  );
+  nebula.addColorStop(0, 'rgba(99, 102, 241, 0.12)');
+  nebula.addColorStop(0.6, 'rgba(236, 72, 153, 0.05)');
+  nebula.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  ctx.fillStyle = nebula;
+  ctx.fillRect(0, 0, width, height * 0.72);
+
+  // Subtle camera shake on huge Midnight / Triple Crown / Sky-Name shell impacts
   if (Math.abs(impact.shakeX) > 0.05 || Math.abs(impact.shakeY) > 0.05) {
     ctx.translate(impact.shakeX, impact.shakeY);
   }
@@ -195,15 +249,15 @@ export function renderShowFrame(
       0,
       width * 0.5,
       height * 0.28,
-      Math.max(width, height) * 0.72
+      Math.max(width, height) * 0.76
     );
-    wash.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(impact.flash * 0.22).toFixed(3)})`);
+    wash.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(impact.flash * 0.24).toFixed(3)})`);
     wash.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
     ctx.fillStyle = wash;
     ctx.fillRect(-12, -12, width + 24, height + 24);
   }
 
-  // 2. Twinkling night stars, BPM-synced MOA concert searchlights & floating lanterns!
+  // 2. Twinkling night stars, shooting star, BPM-synced MOA concert searchlights & lasers!
   for (const s of STAR_FIELD) {
     const twinkle = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
     ctx.fillStyle = `rgba(255, 252, 235, ${twinkle.toFixed(3)})`;
@@ -211,6 +265,7 @@ export function renderShowFrame(
     ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
     ctx.fill();
   }
+  drawShootingStar(ctx, width, height, t);
 
   const isConcertPeak =
     t >= timeline.midnightTime &&
@@ -225,13 +280,23 @@ export function renderShowFrame(
     t,
     timeline.bpm,
     impact.tintRgb,
-    isConcertPeak ? 1.0 : impact.flash * 0.7
+    isConcertPeak ? 1.05 : impact.flash * 0.72
+  );
+
+  renderConcertLaserShow(
+    ctx,
+    width,
+    height,
+    t,
+    timeline.bpm,
+    isConcertPeak ? 0.92 : impact.flash * 0.5,
+    impact.tintRgb
   );
 
   renderFloatingLanterns(ctx, width, height, t);
 
-  // 3. PyroMusical 12-shell fireworks & sky-writing name bursts with silky persistence trails
-  drawFireworksWithTrails(
+  // 3. Championship 18-shell PyroMusical fireworks & sky-writing name bursts with silky persistence trails
+  const mirrorCanvas = drawFireworksWithTrails(
     ctx,
     width,
     height,
@@ -243,7 +308,7 @@ export function renderShowFrame(
     'show'
   );
 
-  // 4. Pinoy neighborhood street + bay/road firework reflections + BPM horizon beat bars
+  // 4. Manila Bay MOA Eye + Pinoy Seaside + LIVE MIRRORED WATER REFLECTION + BPM Horizon Beat Bars
   renderPinoyStreet(ctx, {
     width,
     height,
@@ -251,9 +316,10 @@ export function renderShowFrame(
     timeline,
     skyFlash: impact.flash,
     tintRgb: impact.tintRgb,
+    fireworksMirrorCanvas: mirrorCanvas,
   });
 
-  // 5. Synchronized show acts (Countdown, Name sky, Hirit, Optional 60fps Wrapped Meme Cards, Message, Finale)
+  // 5. Synchronized show acts (Countdown, Name sky, Hirit, PyroDrop, Message, Finale)
   renderShowCards(ctx, config, timeline, t, width, height);
 
   ctx.restore();
@@ -270,7 +336,7 @@ export function renderCoverFrame(
   const palette = PALETTES[config.palette];
   const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
   skyGrad.addColorStop(0, palette.skyTop);
-  skyGrad.addColorStop(0.58, palette.skyMid);
+  skyGrad.addColorStop(0.55, palette.skyMid);
   skyGrad.addColorStop(1, palette.skyHorizon);
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, width, height);
@@ -282,6 +348,7 @@ export function renderCoverFrame(
     ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
     ctx.fill();
   }
+  drawShootingStar(ctx, width, height, ambientT);
 
   renderConcertSpotlights(
     ctx,
@@ -290,12 +357,22 @@ export function renderCoverFrame(
     ambientT,
     timeline.bpm,
     [254, 224, 128],
-    0.35
+    0.42
+  );
+
+  renderConcertLaserShow(
+    ctx,
+    width,
+    height,
+    ambientT,
+    timeline.bpm,
+    0.34,
+    [254, 224, 128]
   );
 
   renderFloatingLanterns(ctx, width, height, ambientT);
 
-  drawFireworksWithTrails(
+  const mirrorCanvas = drawFireworksWithTrails(
     ctx,
     width,
     height,
@@ -312,6 +389,7 @@ export function renderCoverFrame(
     height,
     t: ambientT,
     timeline,
-    skyFlash: 0.16,
+    skyFlash: 0.22,
+    fireworksMirrorCanvas: mirrorCanvas,
   });
 }

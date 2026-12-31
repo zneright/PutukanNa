@@ -124,20 +124,31 @@ export function renderShowCards(
         ctx.scale(0.62 + pop * 0.5, 0.62 + pop * 0.5);
         ctx.globalAlpha = clamp01(fade);
 
-        const ringR = minDim * (0.16 + dt * 0.28);
-        ctx.strokeStyle = `rgba(250, 204, 21, ${(1 - dt / 0.62) * 0.84})`;
+        const ringR = minDim * (0.15 + dt * 0.32);
+        ctx.strokeStyle = `rgba(250, 204, 21, ${(1 - dt / 0.62) * 0.88})`;
         ctx.lineWidth = 4.5;
         ctx.beginPath();
         ctx.arc(0, 0, ringR, 0, Math.PI * 2);
         ctx.stroke();
 
-        const numSize = Math.round(minDim * 0.36);
+        // Twin inner neon shockwave ring
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dt / 0.62) * 0.62})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const numSize = Math.round(minDim * 0.37);
         ctx.font = `800 ${numSize}px "Bricolage Grotesque", "Fredoka", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 40;
-        ctx.fillStyle = '#fef08a';
+        ctx.shadowBlur = 44;
+        const numGrad = ctx.createLinearGradient(0, -numSize * 0.45, 0, numSize * 0.45);
+        numGrad.addColorStop(0, '#fffbeb');
+        numGrad.addColorStop(0.55, '#fde047');
+        numGrad.addColorStop(1, '#fb923c');
+        ctx.fillStyle = numGrad;
         ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = Math.max(4, numSize * 0.06);
         ctx.strokeText(String(beat.number), 0, 0);
@@ -368,8 +379,28 @@ export function renderShowCards(
 
     ctx.save();
     ctx.translate(width * 0.5, safeCenterY - height * 0.04 - postShowShift);
-    const sc = 0.78 + enter * 0.22;
+    const beatPulse = 1 + 0.018 * Math.sin(t * (timeline.bpm / 60) * Math.PI * 2);
+    const sc = (0.78 + enter * 0.22) * beatPulse;
     ctx.scale(sc, sc);
+
+    // Subtle rotating golden concert rays behind 2027!
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const rayCount = 12;
+    const rayR = minDim * 0.42;
+    for (let i = 0; i < rayCount; i++) {
+      const a = t * 0.22 + (i / rayCount) * Math.PI * 2;
+      const g = ctx.createLinearGradient(0, 0, Math.cos(a) * rayR, Math.sin(a) * rayR);
+      g.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+      g.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = Math.max(2, minDim * 0.012);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * rayR, Math.sin(a) * rayR);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     const subSize = Math.max(14, Math.min(24, Math.round(minDim * 0.042)));
     ctx.font = `800 ${subSize}px "Plus Jakarta Sans", sans-serif`;

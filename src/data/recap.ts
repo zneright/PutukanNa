@@ -2,6 +2,7 @@ export type SongId =
   | 'sb19'
   | 'stars'
   | 'mapa'
+  | 'sinced1'
   | 'ulti'
   | 'hevabi'
   | 'oside'
@@ -29,6 +30,7 @@ export const SONG_ORDER: SongId[] = [
   'sb19',
   'stars',
   'mapa',
+  'sinced1',
   'ulti',
   'hevabi',
   'oside',
@@ -76,6 +78,19 @@ export const SONGS: Record<SongId, SongDefinition> = {
     primaryYouTubeId: 'DDyr3DbTPtk',
     fallbackYouTubeId: 'xIfWCE2ESuo',
     startSec: 55,
+  },
+  sinced1: {
+    id: 'sinced1',
+    label: 'Skusta Clee ft. Flow G — Since Day One',
+    shortLabel: 'Since Day One ❤️‍🔥',
+    storySearchQuery: 'Skusta Clee Since Day One',
+    emoji: '❤️‍🔥',
+    vibe: 'Viral 2026 kilig & hype',
+    bpm: 91,
+    musicStyle: 'hype',
+    primaryYouTubeId: 'T8DLCWW6EpY',
+    fallbackYouTubeId: 'CWzsCGpd2V0',
+    startSec: 46,
   },
   ulti: {
     id: 'ulti',
