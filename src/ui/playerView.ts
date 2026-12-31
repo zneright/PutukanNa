@@ -145,6 +145,9 @@ export function mountPlayerView(
               timeline.totalDuration
             )}s)
           </p>
+          <button type="button" class="ticket-skip-music" id="tap-skip-music" hidden>
+            Continue with Fireworks SFX instead →
+          </button>
         </div>
       </div>
 
@@ -195,17 +198,26 @@ export function mountPlayerView(
   const pillSong = container.querySelector<HTMLElement>('#pill-song');
   const pillClips = container.querySelector<HTMLElement>('#pill-clips');
   const ticketHint = container.querySelector<HTMLElement>('#ticket-hint')!;
+  const skipMusicBtn = container.querySelector<HTMLButtonElement>('#tap-skip-music')!;
   const finaleEl = container.querySelector<HTMLElement>('#finale-overlay')!;
   const finaleToast = container.querySelector<HTMLElement>('#finale-toast')!;
   const videoStageEl = container.querySelector<HTMLElement>('#real-video-stage')!;
 
   let hasStartedOnce = false;
   let isStarting = false;
+  let awaitingManualMusicTap = false;
   let isAllDataLoaded = totalPreloadItems === 0;
   let destroyed = false;
   let musicReadyFlag = !hasMusic;
   let postersReadyFlag = !hasPosters;
   let clipReadyCount = 0;
+  let clipsPreloadTriggered = false;
+
+  const triggerClipPreloadAfterSong = () => {
+    if (clipsPreloadTriggered || destroyed) return;
+    clipsPreloadTriggered = true;
+    videoStage?.startPreloading();
+  };
 
   const refreshUnifiedPreloadUI = (forceComplete = false) => {
     if (destroyed || isStarting) return;
@@ -281,22 +293,38 @@ export function mountPlayerView(
         if (status === 'preloaded') {
           musicReadyFlag = true;
           refreshUnifiedPreloadUI();
+          // Song is now hot in RAM -> start staggering TikTok clip preloads!
+          triggerClipPreloadAfterSong();
           return;
         }
-        if (!songBtn) return;
         if (status === 'playing') {
           musicReadyFlag = true;
-          songBtn.textContent = `${songDef.emoji} ${songDef.shortLabel}`;
-          songBtn.classList.remove('is-needs-tap');
+          if (songBtn) {
+            songBtn.textContent = `${songDef.emoji} ${songDef.shortLabel}`;
+            songBtn.classList.remove('is-needs-tap');
+          }
+          // If we were waiting for the user's manual tap on YouTube, launch immediately!
+          if (awaitingManualMusicTap && mode === 'cover') {
+            awaitingManualMusicTap = false;
+            void launchShowNow(true);
+          }
         } else if (status === 'needs_tap') {
-          songBtn.textContent = `▶ Tap for ${songDef.shortLabel}`;
-          songBtn.classList.add('is-needs-tap');
+          if (songBtn) {
+            songBtn.textContent = `▶ Tap for ${songDef.shortLabel}`;
+            songBtn.classList.add('is-needs-tap');
+          }
         } else if (status === 'failed') {
           musicReadyFlag = true;
           refreshUnifiedPreloadUI();
-          songBtn.textContent = '🎵 Synth Audio Active';
-          songBtn.classList.remove('is-needs-tap');
-          if (mode === 'playing') {
+          triggerClipPreloadAfterSong();
+          if (songBtn) {
+            songBtn.textContent = '🎵 Synth Audio Active';
+            songBtn.classList.remove('is-needs-tap');
+          }
+          if (awaitingManualMusicTap && mode === 'cover') {
+            awaitingManualMusicTap = false;
+            void launchShowNow(false);
+          } else if (mode === 'playing') {
             void audio.start(timeline, { sfxOnly: false });
           }
         }
@@ -305,6 +333,10 @@ export function mountPlayerView(
 
   if (music) {
     void music.preload();
+    // Max 2.2s head-start for song before starting clip stagger even on slow networks
+    window.setTimeout(triggerClipPreloadAfterSong, 2200);
+  } else {
+    triggerClipPreloadAfterSong();
   }
 
   songBtn?.addEventListener('click', () => {
@@ -365,6 +397,22 @@ export function mountPlayerView(
     }, 3600);
   };
 
+  const launchShowNow = async (useSfxOnly: boolean) => {
+    if (destroyed) return;
+    skipMusicBtn.hidden = true;
+    await audio.start(timeline, { sfxOnly: useSfxOnly });
+    if (destroyed) return;
+
+    mode = 'playing';
+    finaleShown = false;
+    coverEl.hidden = true;
+    finaleEl.hidden = true;
+    finaleEl.classList.remove('is-visible');
+    hudEl.hidden = false;
+    startPerfMs = performance.now();
+    isStarting = false;
+  };
+
   const startPlayback = async () => {
     if (isStarting || destroyed) return;
     if (!isAllDataLoaded && mode === 'cover') return;
@@ -384,41 +432,55 @@ export function mountPlayerView(
     }
     hasStartedOnce = true;
 
-    // 2. SOUND-FIRST GATE: Wait until YouTube confirms UNMUTED + PLAYING + 0.45s of real audio
-    //    has actually come out of the speakers BEFORE starting the 5-4-3-2-1 countdown!
+    // 2. SOUND-FIRST GATE: Prove audible sound is ACTUALLY playing before countdown begins!
     if (music && !music.hasFailed && !audio.isMuted) {
       if (mode === 'cover') {
         tapOpenBtn.disabled = true;
         tapOpenBtn.classList.add('is-syncing');
         tapOpenBtn.textContent = `🔊 Starting ${songDef.shortLabel}...`;
-        ticketHint.textContent = '🎵 Waiting for sound to start before countdown...';
+        ticketHint.textContent = '🎵 Waiting for sound to play before countdown starts...';
       }
-      await music.waitForAudiblePlayback(6500);
+      const soundConfirmed = await music.waitForAudiblePlayback(4500);
+      if (destroyed) return;
+
+      // If browser blocked unmuted autoplay on first tap, NEVER launch silently!
+      // Pop the YouTube player cleanly so 1 tap starts the song and auto-launches the show!
+      if (!soundConfirmed && mode === 'cover' && !music.hasFailed) {
+        awaitingManualMusicTap = true;
+        isStarting = false;
+        music.setInteractivePrompt(true);
+        tapOpenBtn.disabled = false;
+        tapOpenBtn.classList.remove('is-syncing');
+        tapOpenBtn.textContent = '▶ RETRY MUSIC & START!';
+        ticketHint.textContent =
+          '👆 Tap ▶ on the music box (top-right) — show starts automatically as soon as sound plays!';
+        skipMusicBtn.hidden = false;
+        return;
+      }
     }
 
     if (destroyed) return;
-
-    // 3. Sound is ALREADY playing! Now launch countdown, fireworks & SFX right on the beat!
-    const useSfxOnly = Boolean(music && !music.hasFailed);
-    await audio.start(timeline, { sfxOnly: useSfxOnly });
-    if (destroyed) return;
-
-    mode = 'playing';
-    finaleShown = false;
-    coverEl.hidden = true;
-    finaleEl.hidden = true;
-    finaleEl.classList.remove('is-visible');
-    hudEl.hidden = false;
-    startPerfMs = performance.now();
-    isStarting = false;
+    await launchShowNow(Boolean(music && !music.hasFailed));
   };
+
+  skipMusicBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    awaitingManualMusicTap = false;
+    isStarting = false;
+    music?.setInteractivePrompt(false);
+    music?.setMuted(true);
+    void launchShowNow(false);
+  });
 
   tapOpenBtn.addEventListener('click', () => {
     void startPlayback();
   });
 
   coverEl.addEventListener('click', (ev) => {
-    if (ev.target instanceof HTMLElement && ev.target.closest('#cover-back-btn')) {
+    if (
+      ev.target instanceof HTMLElement &&
+      (ev.target.closest('#cover-back-btn') || ev.target.closest('#tap-skip-music'))
+    ) {
       return;
     }
     if (!isAllDataLoaded) return;
