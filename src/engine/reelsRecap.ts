@@ -64,11 +64,11 @@ function drawMemeBackdrop(
   const img = getMemeImage(card.imagePath);
 
   if (img) {
-    const punch = 1.24 - easeOutQuart(clamp01(dt / 0.22)) * 0.18;
-    const beatBump = Math.abs(Math.sin(t * Math.PI * 2)) ** 6 * 0.032;
+    const punch = 1.2 - easeOutQuart(clamp01(dt / 0.22)) * 0.14;
+    const beatBump = Math.abs(Math.sin(t * Math.PI * 2)) ** 6 * 0.028;
     const zoom = punch + clipP * 0.06 + beatBump;
-    const panX = Math.sin(clipP * Math.PI) * 5;
-    const panY = -clipP * 7;
+    const panX = Math.sin(clipP * Math.PI) * 4;
+    const panY = -clipP * 6;
     drawCoverImage(ctx, img, w, h, zoom, panX, panY);
   } else {
     const bg = ctx.createLinearGradient(0, 0, w, h);
@@ -79,24 +79,31 @@ function drawMemeBackdrop(
     ctx.fillRect(0, 0, w, h);
   }
 
-  const botVig = ctx.createLinearGradient(0, h * 0.52, 0, h);
+  const topVig = ctx.createLinearGradient(0, 0, 0, h * 0.24);
+  topVig.addColorStop(0, 'rgba(4, 6, 16, 0.65)');
+  topVig.addColorStop(1, 'rgba(4, 6, 16, 0)');
+  ctx.fillStyle = topVig;
+  ctx.fillRect(0, 0, w, h * 0.24);
+
+  const botVig = ctx.createLinearGradient(0, h * 0.48, 0, h);
   botVig.addColorStop(0, 'rgba(4, 6, 16, 0)');
   botVig.addColorStop(0.58, 'rgba(4, 6, 16, 0.72)');
   botVig.addColorStop(1, 'rgba(4, 6, 16, 0.96)');
   ctx.fillStyle = botVig;
-  ctx.fillRect(0, h * 0.52, w, h * 0.48);
+  ctx.fillRect(0, h * 0.48, w, h * 0.52);
 }
 
 export function getReelFrameRect(width: number, height: number) {
   const isCompactPreview = height < 440;
   const frameH = isCompactPreview
-    ? height * 0.8
-    : Math.min(height * 0.66, width * 1.28, 580);
+    ? height * 0.82
+    : Math.min(height * 0.7, width * 1.48, 600);
+  // True 9:16 TikTok vertical frame ratio (0.5625)
   const frameW = isCompactPreview
-    ? Math.min(width * 0.86, frameH * 0.9)
-    : Math.min(width * 0.9, frameH * 0.64, 370);
+    ? Math.min(width * 0.86, frameH * 0.62)
+    : Math.min(width * 0.9, frameH * 0.57, 345);
   const cx = width * 0.5;
-  const cy = isCompactPreview ? height * 0.46 : height * 0.42;
+  const cy = isCompactPreview ? height * 0.46 : height * 0.44;
   return {
     x: cx - frameW / 2,
     y: cy - frameH / 2,
@@ -150,10 +157,10 @@ export function renderReelsIntro(
   ctx.fill();
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = `800 ${Math.max(24, Math.round(minDim * 0.085))}px "Bricolage Grotesque", "Fredoka", sans-serif`;
+  ctx.font = `800 ${Math.max(22, Math.round(minDim * 0.078))}px "Bricolage Grotesque", "Fredoka", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('2026 REWIND ⚡', 0, 0);
+  ctx.fillText('2026 MEMES FYP ⚡', 0, 0);
 
   ctx.restore();
 }
@@ -188,18 +195,6 @@ export function renderReelsMontage(
   ctx.scale(scalePunch, scalePunch);
   ctx.globalAlpha = Math.min(1, enter * 1.8, exit * 2.0);
 
-  // Subtle TikTok Cyan + Hot Pink Chromatic Rim
-  const glitchOffset = dt < 0.12 ? (1 - dt / 0.12) * 6 : 2;
-  ctx.fillStyle = '#00f2ea';
-  ctx.beginPath();
-  ctx.roundRect(left - glitchOffset, top - glitchOffset * 0.5, frameW, frameH, 24);
-  ctx.fill();
-
-  ctx.fillStyle = '#ff0050';
-  ctx.beginPath();
-  ctx.roundRect(left + glitchOffset, top + glitchOffset * 0.5, frameW, frameH, 24);
-  ctx.fill();
-
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(left, top, frameW, frameH, 22);
@@ -209,7 +204,7 @@ export function renderReelsMontage(
   // 1. Visual backdrop (serves as instant underlay + offline MP4 frame!)
   drawMemeBackdrop(ctx, active.card, frameW, frameH, clipP, dt, t);
 
-  // 2. Slim segmented top progress bars
+  // 2. Slim segmented top progress bars + TikTok "Following | For You" header
   const barPad = 12;
   const gap = 3;
   const segW = (frameW - barPad * 2 - gap * (active.total - 1)) / active.total;
@@ -230,56 +225,104 @@ export function renderReelsMontage(
     }
   }
 
-  // 3. Clean title + crisp yellow CapCut subtitle at bottom
-  const titleSize = Math.max(16, Math.min(23, Math.round(frameW * 0.068)));
-  const punchSize = Math.max(13, Math.min(17, Math.round(frameW * 0.048)));
+  ctx.font = `700 ${Math.max(11, Math.round(frameW * 0.036))}px "Plus Jakarta Sans", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.fillText('Following   |', frameW * 0.37, 29);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('For You', frameW * 0.6, 29);
+  ctx.fillRect(frameW * 0.54, 38, frameW * 0.12, 2.5);
 
+  // 3. Official TikTok Right-Side Action Rail (Heart, Comments, Share, Spinning Vinyl)
+  const railX = frameW - 24;
+  const railItems = [
+    { icon: '♥', label: active.card.likes, color: '#ff2c55', y: frameH * 0.5 },
+    { icon: '💬', label: active.card.comments, color: '#ffffff', y: frameH * 0.6 },
+    { icon: '↪', label: active.card.shares, color: '#ffffff', y: frameH * 0.7 },
+  ];
+  ctx.textAlign = 'center';
+  railItems.forEach((item) => {
+    ctx.font = `700 ${Math.max(17, Math.round(frameW * 0.06))}px sans-serif`;
+    ctx.fillStyle = item.color;
+    ctx.fillText(item.icon, railX, item.y);
+    ctx.font = `700 ${Math.max(9, Math.round(frameW * 0.028))}px "Plus Jakarta Sans", sans-serif`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(item.label, railX, item.y + 16);
+  });
+
+  // Spinning vinyl disc
+  const discY = frameH - 34;
+  ctx.save();
+  ctx.translate(railX, discY);
+  ctx.rotate(t * 2.4);
+  ctx.fillStyle = '#14141c';
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = active.card.accent;
+  ctx.beginPath();
+  ctx.arc(0, 0, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 4. Bottom-left TikTok @handle + caption + punchline + ♫ original sound
+  const contentW = frameW - 62;
+  const punchSize = Math.max(11, Math.min(15, Math.round(frameW * 0.042)));
   ctx.font = `700 ${punchSize}px "Fredoka", "Plus Jakarta Sans", sans-serif`;
-  const punchLines = wrapLines(ctx, active.card.punchline, frameW - 34);
+  const punchLines = wrapLines(ctx, active.card.punchline, contentW - 14);
   const punchLineH = punchSize * 1.24;
-  const punchBlockH = punchLines.length * punchLineH + 14;
-  const punchTop = frameH - punchBlockH - 14;
+  const punchBlockH = punchLines.length * punchLineH + 10;
+  const soundY = frameH - 16;
+  const punchTop = soundY - punchBlockH - 14;
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
-  ctx.font = `800 ${titleSize}px "Bricolage Grotesque", "Fredoka", sans-serif`;
+  ctx.font = `800 ${Math.max(13, Math.round(frameW * 0.044))}px "Plus Jakarta Sans", sans-serif`;
   ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
-  ctx.shadowBlur = 10;
-  ctx.fillText(active.card.title, 14, punchTop - 6, frameW - 28);
-  ctx.shadowBlur = 0;
+  ctx.fillText(`${active.card.handle} ✓`, 12, punchTop - 22, contentW);
 
-  ctx.fillStyle = 'rgba(9, 10, 22, 0.86)';
-  ctx.strokeStyle = active.card.accent;
-  ctx.lineWidth = 2;
+  ctx.font = `600 ${Math.max(11, Math.round(frameW * 0.036))}px "Plus Jakarta Sans", sans-serif`;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillText(active.card.title, 12, punchTop - 6, contentW);
+
+  ctx.fillStyle = 'rgba(10, 10, 20, 0.78)';
   ctx.beginPath();
-  ctx.roundRect(12, punchTop, frameW - 24, punchBlockH, 12);
+  ctx.roundRect(12, punchTop, contentW, punchBlockH, 10);
   ctx.fill();
-  ctx.stroke();
+  ctx.fillStyle = active.card.accent;
+  ctx.fillRect(12, punchTop + 3, 3.5, punchBlockH - 6);
 
   ctx.font = `700 ${punchSize}px "Fredoka", "Plus Jakarta Sans", sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fef08a';
+  ctx.textBaseline = 'middle';
   punchLines.forEach((line, idx) => {
-    ctx.fillText(
-      line,
-      frameW / 2,
-      punchTop + 7 + punchLineH * (idx + 0.5),
-      frameW - 34
-    );
+    ctx.fillText(line, 21, punchTop + 5 + punchLineH * (idx + 0.5), contentW - 14);
   });
+
+  ctx.font = `600 ${Math.max(10, Math.round(frameW * 0.031))}px "Plus Jakarta Sans", sans-serif`;
+  ctx.fillStyle = '#ffffff';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(
+    `♫ original sound - ${active.card.handle.replace(/^@/, '')}`,
+    12,
+    soundY,
+    contentW
+  );
 
   // Crisp flash-cut right on transition
   if (dt < 0.14) {
-    ctx.fillStyle = `rgba(255, 255, 255, ${(1 - dt / 0.14) * 0.68})`;
+    ctx.fillStyle = `rgba(255, 255, 255, ${(1 - dt / 0.14) * 0.62})`;
     ctx.fillRect(0, 0, frameW, frameH);
   }
 
   ctx.restore();
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.roundRect(left, top, frameW, frameH, 22);
   ctx.stroke();

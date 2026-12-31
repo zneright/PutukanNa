@@ -170,14 +170,14 @@ export function mountStudioView(
             <span class="tag-sep">✦</span>
             <span>9 VIRAL SONGS</span>
             <span class="tag-sep">✦</span>
-            <span>30 REAL 2026 CLIPS</span>
+            <span>30 TIKTOK MEME CLIPS</span>
           </div>
           <h1 class="hero-title">
             <span class="hero-title-main">PUTUKAN NA!</span>
             <span class="hero-title-year">'27</span>
           </h1>
           <p class="hero-sub">
-            PyroMusical fireworks greeting with <strong>SB19, MAPA, ULTI AGAD &amp; Geng Geng</strong> soundtracks, <strong>30 selectable/randomizable 2026 clips</strong>, and instant Messenger / IG / FB Story sharing!
+            PyroMusical fireworks greeting with <strong>SB19, MAPA, ULTI AGAD &amp; Geng Geng</strong> soundtracks, <strong>30 official-style vertical 2026 TikTok memes</strong>, and instant Messenger / IG / FB Story sharing!
           </p>
         </header>
 
@@ -304,17 +304,17 @@ export function mountStudioView(
               </div>
             </section>
 
-            <!-- STEP 03: 30 REAL 2026 VIDEO CLIPS PICKER (NO POLITICS!) -->
+            <!-- STEP 03: 30 VERTICAL 2026 TIKTOK MEMES (ZERO MUSIC VIDEOS, ZERO POLITICS!) -->
             <section class="poster-card poster-tiktok">
               <div class="poster-kicker kicker-cyan">
-                <span>🎬 STEP 03 • 30 REAL 2026 CLIPS (PICK OR RANDOM)</span>
-                <button type="button" class="mini-pill-btn mini-cyan" id="btn-peek-reels">▶ Preview Selected</button>
+                <span>📱 STEP 03 • 30 VIRAL 2026 TIKTOK MEMES (PICK OR RANDOM)</span>
+                <button type="button" class="mini-pill-btn mini-cyan" id="btn-peek-reels">▶ Preview TikTok</button>
               </div>
 
               <label class="fiesta-toggle">
                 <div>
-                  <strong>2026 Viral Video Montage (1.75s Best Shots • Preloaded)</strong>
-                  <span>Piliin hanggang ${MAX_SELECTED_CLIPS} clips mula sa 30 verified 2026 Pinoy hits o mag-Random — zero politics, zero pause button!</span>
+                  <strong>Official-Style 2026 TikTok Meme Feed (1.75s Best Shots)</strong>
+                  <span>Piliin hanggang ${MAX_SELECTED_CLIPS} viral vertical memes (Linda 719, Pitik Queen, Malupiton, Vice Ganda, Esnyr, 6-7 Kid, OIIA Cat at iba pa) o mag-Random!</span>
                 </div>
                 <input type="checkbox" id="toggle-recap" class="switch-input" ${
                   state.recap ? 'checked' : ''
@@ -326,10 +326,10 @@ export function mountStudioView(
                 <div class="clip-actions-bar">
                   <button type="button" class="clip-action-btn clip-action-hot" id="btn-rand-8">🎲 Random 8</button>
                   <button type="button" class="clip-action-btn clip-action-hot" id="btn-rand-10">🎲 Random 10</button>
-                  <button type="button" class="clip-action-btn" data-preset="geng">🔥 Geng Geng</button>
-                  <button type="button" class="clip-action-btn" data-preset="memes">😂 TikTok Memes</button>
-                  <button type="button" class="clip-action-btn" data-preset="opm">🎵 SB19 &amp; OPM</button>
-                  <button type="button" class="clip-action-btn" data-preset="sports">🏆 PH Sports</button>
+                  <button type="button" class="clip-action-btn" data-preset="pinoy">🇵🇭 Pinoy Viral</button>
+                  <button type="button" class="clip-action-btn" data-preset="comedy">😂 Pinoy Comedy</button>
+                  <button type="button" class="clip-action-btn" data-preset="relatable">🍲 Relatable PH</button>
+                  <button type="button" class="clip-action-btn" data-preset="global">🌍 Global TikTok</button>
                 </div>
 
                 <div class="clip-cat-tabs" id="clip-cat-tabs">
@@ -550,6 +550,7 @@ export function mountStudioView(
                 >▶</button>
               </div>
               <div class="clip-pick-bottom">
+                <span class="clip-pick-handle">${escapeAttr(card.handle)}</span>
                 <strong>${escapeAttr(card.title)}</strong>
               </div>
             </div>

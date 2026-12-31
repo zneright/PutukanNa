@@ -89,7 +89,7 @@ describe('Versions, 30 zero-politics 2026 clips, 9 songs & PyroMusical timeline'
     expect(rand10).toHaveLength(MAX_SELECTED_CLIPS);
     expect(new Set(rand10).size).toBe(MAX_SELECTED_CLIPS);
 
-    for (const preset of ['geng', 'memes', 'opm', 'sports'] as const) {
+    for (const preset of ['pinoy', 'comedy', 'relatable', 'global'] as const) {
       const picks = getPresetClipIndices(preset);
       expect(picks.length).toBe(8);
       for (const idx of picks) {

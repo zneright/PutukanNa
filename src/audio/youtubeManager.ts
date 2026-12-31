@@ -537,6 +537,63 @@ interface DedicatedClipSlot {
  *   by the exact moment the clip enters the screen, the curtain is ALREADY open AND the frame
  *   lands right on the exact `youtubeStartSec` best shot!
  */
+function buildOfficialTikTokChromeHtml(
+  card: RecapCard,
+  topBarsHtml: string,
+  compact = false
+): string {
+  const initial = (card.handle.replace(/^@/, '')[0] || 'T').toUpperCase();
+  return `
+    <div class="tt-top-wrap">
+      ${topBarsHtml}
+      <div class="tt-nav-row">
+        <span class="tt-nav-dim">Following</span>
+        <span class="tt-nav-sep">|</span>
+        <span class="tt-nav-fyp">For You</span>
+      </div>
+    </div>
+    <div class="tt-side-rail ${compact ? 'is-compact' : ''}">
+      <div class="tt-avatar" style="border-color:${card.accent}">
+        <span>${escapeHtml(initial)}</span>
+        <span class="tt-avatar-plus">+</span>
+      </div>
+      <div class="tt-rail-item">
+        <span class="tt-icon tt-heart">♥</span>
+        <span class="tt-count">${escapeHtml(card.likes)}</span>
+      </div>
+      <div class="tt-rail-item">
+        <span class="tt-icon">💬</span>
+        <span class="tt-count">${escapeHtml(card.comments)}</span>
+      </div>
+      <div class="tt-rail-item">
+        <span class="tt-icon tt-save">🔖</span>
+        <span class="tt-count">Save</span>
+      </div>
+      <div class="tt-rail-item">
+        <span class="tt-icon">↪</span>
+        <span class="tt-count">${escapeHtml(card.shares)}</span>
+      </div>
+      <div class="tt-vinyl-disc" style="--disc-col:${card.accent}">
+        <span class="tt-vinyl-core"></span>
+      </div>
+    </div>
+    <div class="tt-bottom-stack ${compact ? 'is-compact' : ''}">
+      <div class="tt-handle-row">
+        <span class="tt-handle">${escapeHtml(card.handle)}</span>
+        <span class="tt-verified">✓</span>
+      </div>
+      <div class="tt-caption">${escapeHtml(card.title)} <span class="tt-tags">${escapeHtml(card.hashtags)}</span></div>
+      <div class="tt-punch-pill" style="border-left-color:${card.accent}">
+        ${escapeHtml(card.punchline)}
+      </div>
+      <div class="tt-sound-row">
+        <span class="tt-note">♫</span>
+        <span class="tt-sound-text">original sound - ${escapeHtml(card.handle.replace(/^@/, ''))} • 2026 Viral</span>
+      </div>
+    </div>
+  `;
+}
+
 export class RealVideoStageController {
   private stageEl: HTMLElement;
   private slides: RecapSlideCue[];
@@ -792,15 +849,11 @@ export class RealVideoStageController {
       return `<div class="rv-seg"><div class="rv-seg-fill" style="width:${pct}%"></div></div>`;
     }).join('');
 
-    this.chromeEl.innerHTML = `
-      <div class="rv-top-bars">${segs}</div>
-      <div class="rv-bottom">
-        <div class="rv-title">${escapeHtml(slide.card.title)}</div>
-        <div class="rv-punchline" style="border-color:${slide.card.accent}">
-          ${escapeHtml(slide.card.punchline)}
-        </div>
-      </div>
-    `;
+    this.chromeEl.innerHTML = buildOfficialTikTokChromeHtml(
+      slide.card,
+      `<div class="rv-top-bars">${segs}</div>`,
+      false
+    );
   }
 
   /**
@@ -961,9 +1014,8 @@ export class StudioClipPreviewPlayer {
           allow="autoplay; encrypted-media; fullscreen"
           title="${escapeHtml(card.title)}"
         ></iframe>
-        <div class="studio-clip-caption">
-          <strong>${escapeHtml(card.title)}</strong>
-          <span>${escapeHtml(card.punchline)}</span>
+        <div class="studio-tt-chrome">
+          ${buildOfficialTikTokChromeHtml(card, '', true)}
         </div>
       `;
       return;
@@ -978,11 +1030,11 @@ export class StudioClipPreviewPlayer {
       try {
         this.hideIframeBehindCurtain();
         this.posterEl.src = posterSrc;
-        this.captionEl.innerHTML = `<strong>${escapeHtml(card.title)}</strong><span>${escapeHtml(card.punchline)}</span>`;
+        this.captionEl.innerHTML = buildOfficialTikTokChromeHtml(card, '', true);
         this.player.mute();
         this.player.loadVideoById({
           videoId: card.youtubeVideoId,
-          startSeconds: card.youtubeStartSec ?? 6,
+          startSeconds: card.youtubeStartSec ?? 2,
         });
         return;
       } catch {
@@ -993,7 +1045,7 @@ export class StudioClipPreviewPlayer {
     const src = buildYouTubeEmbedSrc(card.youtubeVideoId, {
       autoplay: true,
       mute: true,
-      start: card.youtubeStartSec ?? 6,
+      start: card.youtubeStartSec ?? 2,
     });
 
     this.hostEl.innerHTML = `
@@ -1005,14 +1057,13 @@ export class StudioClipPreviewPlayer {
         referrerpolicy="strict-origin-when-cross-origin"
         title="${escapeHtml(card.title)}"
       ></iframe>
-      <div class="studio-clip-caption">
-        <strong>${escapeHtml(card.title)}</strong>
-        <span>${escapeHtml(card.punchline)}</span>
+      <div class="studio-tt-chrome">
+        ${buildOfficialTikTokChromeHtml(card, '', true)}
       </div>
     `;
     this.posterEl = this.hostEl.querySelector<HTMLImageElement>('.rv-poster');
     this.iframeEl = this.hostEl.querySelector<HTMLIFrameElement>('.studio-yt-mount');
-    this.captionEl = this.hostEl.querySelector<HTMLDivElement>('.studio-clip-caption');
+    this.captionEl = this.hostEl.querySelector<HTMLDivElement>('.studio-tt-chrome');
 
     const YT = await loadYouTubeAPI();
     if (!YT || this.destroyed || !this.iframeEl) {
