@@ -1,7 +1,6 @@
 import type { GreetingConfig } from '../core/state';
 import { VERSIONS } from '../data/versions';
 import { clamp01, easeOutBack, easeOutCubic } from './prng';
-import { renderReelsIntro, renderReelsMontage } from './reelsRecap';
 import type { ShowTimeline } from './timeline';
 
 function wrapLines(
@@ -275,11 +274,7 @@ export function renderShowCards(
     ctx.restore();
   }
 
-  // ==========================================
-  // ACT 4: 10-CLIP 2026 RAPID VIDEO FLASH MONTAGE
-  // ==========================================
-  renderReelsIntro(ctx, timeline, t, width, height);
-  renderReelsMontage(ctx, timeline.recapSlides, t, width, height);
+  // ACT 4: Unobstructed Manila Bay PyroMusical Concert Showcase — zero cards blocking the sky!
 
   // ==========================================
   // ACT 5: PERSONAL MESSAGE LANTERN CARD

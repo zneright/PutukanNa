@@ -4,7 +4,6 @@ import { buildShareUrl, type GreetingConfig } from '../core/state';
 import { SONGS } from '../data/recap';
 import { PALETTES } from '../data/versions';
 import { createInteractiveShellCue } from '../engine/fireworks';
-import { preloadMemeImages } from '../engine/memeLoader';
 import { renderCoverFrame, renderShowFrame } from '../engine/renderer';
 import { buildShowTimeline, type FireworkCue } from '../engine/timeline';
 import {
@@ -39,19 +38,7 @@ export function mountPlayerView(
   const audio = new LiveAudioController();
   const songDef = SONGS[config.song];
   const hasMusic = Boolean(songDef.primaryYouTubeId);
-  const hasMemeCards = timeline.recapSlides.length > 0;
-  const totalPreloadItems = (hasMusic ? 1 : 0) + (hasMemeCards ? 1 : 0);
-
-  const clipLinksHtml = timeline.recapSlides
-    .slice(0, 10)
-    .map(
-      (s) => `
-      <a class="finale-meme-pill" href="${escapeHtml(s.card.watchUrl)}" target="_blank" rel="noopener noreferrer">
-        ▶ ${escapeHtml(s.card.title)} ↗
-      </a>
-    `
-    )
-    .join('');
+  const totalPreloadItems = hasMusic ? 1 : 0;
 
   container.innerHTML = `
     <div class="player-shell" id="player-shell">
@@ -111,14 +98,13 @@ export function mountPlayerView(
             <div class="ticket-preload" id="preload-wrap">
               <div class="ticket-preload-top">
                 <span id="preload-label">⏳ Tuning soundtrack &amp; fireworks...</span>
-                <span id="preload-count">0/${totalPreloadItems}</span>
+                <span id="preload-count">0/1</span>
               </div>
               <div class="ticket-preload-track">
-                <div class="ticket-preload-fill" id="preload-fill" style="width: 18%"></div>
+                <div class="ticket-preload-fill" id="preload-fill" style="width: 24%"></div>
               </div>
               <div class="ticket-preload-pills">
-                ${hasMusic ? `<span class="preload-pill" id="pill-song">🎵 ${escapeHtml(songDef.shortLabel)}: Buffering...</span>` : ''}
-                ${hasMemeCards ? `<span class="preload-pill" id="pill-memes">📱 2026 Memes: Loading...</span>` : ''}
+                <span class="preload-pill" id="pill-song">🎵 ${escapeHtml(songDef.shortLabel)}: Buffering...</span>
               </div>
             </div>
           `
@@ -140,7 +126,7 @@ export function mountPlayerView(
             )}s)
           </p>
           <button type="button" class="ticket-skip-music" id="tap-skip-music" hidden>
-            Continue with Fireworks SFX instead →
+            Continue with Concert Synth Audio instead →
           </button>
         </div>
       </div>
@@ -149,20 +135,15 @@ export function mountPlayerView(
       <div class="finale-overlay" id="finale-overlay" hidden>
         <div class="finale-card">
           ${
-            clipLinksHtml
-              ? `
-            <div class="finale-memes-wrap">
-              <span class="finale-memes-label">📱 Watch full 2026 TikTok memes:</span>
-              <div class="finale-memes-row">${clipLinksHtml}</div>
-            </div>
-          `
+            hasMusic
+              ? `<div class="finale-song-pill">${songDef.emoji} Soundtrack: <strong>${escapeHtml(songDef.label)}</strong></div>`
               : ''
           }
           <button type="button" class="btn-poster btn-poster-fire finale-main-btn" id="finale-create-btn">
             ✨ Gawa ka rin ng sa'yo
           </button>
           <button type="button" class="btn-poster btn-poster-cyan" id="finale-mp4-btn">
-            📲 Share 9:16 Video sa IG / FB Story
+            📲 Share 9:16 Video + Music sa IG / FB Story
           </button>
           <div class="finale-social-row">
             <button type="button" class="btn-poster btn-poster-dark btn-sm" id="finale-msg-btn">💬 Messenger</button>
@@ -190,7 +171,6 @@ export function mountPlayerView(
   const preloadCount = container.querySelector<HTMLElement>('#preload-count');
   const preloadFill = container.querySelector<HTMLElement>('#preload-fill');
   const pillSong = container.querySelector<HTMLElement>('#pill-song');
-  const pillMemes = container.querySelector<HTMLElement>('#pill-memes');
   const ticketHint = container.querySelector<HTMLElement>('#ticket-hint')!;
   const skipMusicBtn = container.querySelector<HTMLButtonElement>('#tap-skip-music')!;
   const finaleEl = container.querySelector<HTMLElement>('#finale-overlay')!;
@@ -202,7 +182,6 @@ export function mountPlayerView(
   let isAllDataLoaded = totalPreloadItems === 0;
   let destroyed = false;
   let musicReadyFlag = !hasMusic;
-  let postersReadyFlag = !hasMemeCards;
   let interactiveBursts: FireworkCue[] = [];
   let tapBurstCounter = 1;
 
@@ -215,13 +194,11 @@ export function mountPlayerView(
       return;
     }
 
-    const readyNow = forceComplete
-      ? totalPreloadItems
-      : (musicReadyFlag && hasMusic ? 1 : 0) + (postersReadyFlag && hasMemeCards ? 1 : 0);
-    const pct = Math.max(18, Math.min(100, Math.round((readyNow / totalPreloadItems) * 100)));
+    const readyNow = forceComplete || musicReadyFlag ? 1 : 0;
+    const pct = readyNow >= 1 ? 100 : 24;
 
     if (preloadFill) preloadFill.style.width = `${pct}%`;
-    if (preloadCount) preloadCount.textContent = `${readyNow}/${totalPreloadItems}`;
+    if (preloadCount) preloadCount.textContent = `${readyNow}/1`;
 
     if (pillSong) {
       const done = forceComplete || musicReadyFlag;
@@ -230,13 +207,8 @@ export function mountPlayerView(
         : `🎵 ${songDef.shortLabel}: Buffering...`;
       pillSong.classList.toggle('is-done', done);
     }
-    if (pillMemes) {
-      const done = forceComplete || postersReadyFlag;
-      pillMemes.textContent = done ? '📱 2026 Memes: Ready ✓' : '📱 2026 Memes: Loading...';
-      pillMemes.classList.toggle('is-done', done);
-    }
 
-    if (readyNow >= totalPreloadItems) {
+    if (readyNow >= 1) {
       isAllDataLoaded = true;
       preloadWrap.classList.add('is-ready');
       if (preloadLabel) preloadLabel.textContent = '✅ READY FOR PYROMUSICAL!';
@@ -246,16 +218,9 @@ export function mountPlayerView(
     }
   };
 
-  if (hasMemeCards) {
-    void preloadMemeImages(timeline.recapSlides.map((s) => s.card.imagePath)).then(() => {
-      postersReadyFlag = true;
-      refreshPreloadUI();
-    });
-  }
-
   const preloadGraceTimer =
     totalPreloadItems > 0
-      ? window.setTimeout(() => refreshPreloadUI(true), 5000)
+      ? window.setTimeout(() => refreshPreloadUI(true), 4500)
       : null;
 
   const music = hasMusic
@@ -285,7 +250,7 @@ export function mountPlayerView(
           musicReadyFlag = true;
           refreshPreloadUI();
           if (songBtn) {
-            songBtn.textContent = '🎵 Synth Audio Active';
+            songBtn.textContent = '🎵 Concert Synth Active';
             songBtn.classList.remove('is-needs-tap');
           }
           if (awaitingManualMusicTap && mode === 'cover') {

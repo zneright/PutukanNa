@@ -1,3 +1,4 @@
+import LZString from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import {
   buildShareUrl,
@@ -9,22 +10,14 @@ import {
   parseGreetingFromLocation,
   sanitizeGreetingConfig,
 } from '../core/state';
-import {
-  DEFAULT_CLIP_INDICES,
-  extractTikTokVideoId,
-  extractYouTubeVideoId,
-  MAX_SELECTED_CLIPS,
-  parseCustomVideoRef,
-  SONG_ORDER,
-} from '../data/recap';
+import { SONG_ORDER, SONGS } from '../data/recap';
 import { PALETTE_ORDER, VERSION_ORDER } from '../data/versions';
 import { buildMessengerInviteText } from '../export/socialShare';
 
-describe('URL state codec, 9 songs, 30-clip selection & Messenger sharing', () => {
-  it('round-trips all 7 versions, all 9 songs, custom clip picks, and custom YT/TikTok refs', () => {
+describe('URL state codec, 9 songs & Messenger/IG sharing', () => {
+  it('round-trips all 7 versions and all 9 songs cleanly with compact URL payloads', () => {
     VERSION_ORDER.forEach((version, idx) => {
       const song = SONG_ORDER[idx % SONG_ORDER.length];
-      const customClips = [0, 2, 5, 8, 14, 15, 21, 29];
       const cfg = sanitizeGreetingConfig({
         to: `Ate Maria ${idx + 1}`,
         from: 'Renz',
@@ -32,28 +25,19 @@ describe('URL state codec, 9 songs, 30-clip selection & Messenger sharing', () =
         hirit: `Custom hirit para sa ${version}! 🎉`,
         message: "Manigong Bagong Taon 2027! 'Yung tupperware balik mo na ha 😂",
         palette: PALETTE_ORDER[idx % PALETTE_ORDER.length],
-        recap: idx % 2 === 0,
         song,
-        clips: idx % 2 === 0 ? customClips : [...DEFAULT_CLIP_INDICES],
-        tiktokIds:
-          idx === 0
-            ? [
-                'https://www.tiktok.com/@user/video/7481928374651928374',
-                'https://www.youtube.com/shorts/A-mLurP8F24',
-              ]
-            : [],
       });
 
       const encoded = encodeGreetingConfig(cfg);
       expect(encoded.length).toBeGreaterThan(10);
-      expect(encoded.length).toBeLessThan(680);
+      expect(encoded.length).toBeLessThan(480);
 
       const decoded = decodeGreetingConfig(encoded);
       expect(decoded).toEqual(cfg);
     });
   });
 
-  it('round-trips every single SongId cleanly including stars, mapa, ulti, budots, and none', () => {
+  it('round-trips every single SongId cleanly including sb19, stars, mapa, ulti, budots, and none', () => {
     for (const song of SONG_ORDER) {
       const cfg = sanitizeGreetingConfig({
         ...createDefaultConfig('general'),
@@ -65,19 +49,26 @@ describe('URL state codec, 9 songs, 30-clip selection & Messenger sharing', () =
     }
   });
 
-  it('deduplicates, validates, and clamps clip indices to MAX_SELECTED_CLIPS', () => {
-    const safe = sanitizeGreetingConfig({
-      to: 'Tropa',
-      clips: [-2, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 999],
-    });
-    expect(safe.clips).toHaveLength(MAX_SELECTED_CLIPS);
-    expect(safe.clips).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-
-    const fallback = sanitizeGreetingConfig({
-      to: 'Tropa',
-      clips: [-5, 100],
-    });
-    expect(fallback.clips).toEqual(DEFAULT_CLIP_INDICES);
+  it('decodes legacy ?g= links that still carried old meme keys safely while keeping song', () => {
+    const legacyPayload = LZString.compressToEncodedURIComponent(
+      JSON.stringify({
+        t: 'Mama',
+        f: 'Renz',
+        v: 'pamilya',
+        m: 'Happy 2027!',
+        p: 'fiesta',
+        r: 1,
+        s: 'mapa',
+        c: [0, 1, 2],
+        k: ['yt:qlklEF_fySU'],
+      })
+    );
+    const decoded = decodeGreetingConfig(legacyPayload);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.to).toBe('Mama');
+    expect(decoded?.from).toBe('Renz');
+    expect(decoded?.version).toBe('pamilya');
+    expect(decoded?.song).toBe('mapa');
   });
 
   it('clamps overlong inputs to field limits and provides safe fallback name', () => {
@@ -93,14 +84,12 @@ describe('URL state codec, 9 songs, 30-clip selection & Messenger sharing', () =
     expect(safe.message.length).toBe(FIELD_LIMITS.message);
   });
 
-  it('parses both ?g= query URLs and #g= hash URLs', () => {
+  it('parses both ?g= query URLs, #g= hash URLs, and ?to= fallback params', () => {
     const cfg = sanitizeGreetingConfig({
       ...createDefaultConfig('ofw'),
       to: 'Kuya Jay',
       from: 'Pamilya sa Pinas',
       song: 'mapa',
-      recap: true,
-      clips: [16, 15, 21, 22, 23, 29],
     });
     const url = new URL(buildShareUrl(cfg, 'https://putukanna.vercel.app/'));
     expect(parseGreetingFromLocation(url.search, '')).toEqual(cfg);
@@ -108,6 +97,11 @@ describe('URL state codec, 9 songs, 30-clip selection & Messenger sharing', () =
     const code = url.searchParams.get('g')!;
     expect(parseGreetingFromLocation('', `#g=${code}`)).toEqual(cfg);
     expect(parseGreetingFromLocation('', `#${code}`)).toEqual(cfg);
+
+    const plainQuery = parseGreetingFromLocation('?to=Crush&v=jowa&song=stars', '');
+    expect(plainQuery?.to).toBe('Crush');
+    expect(plainQuery?.version).toBe('jowa');
+    expect(plainQuery?.song).toBe('stars');
   });
 
   it('returns null gracefully on corrupted payloads', () => {
@@ -116,33 +110,26 @@ describe('URL state codec, 9 songs, 30-clip selection & Messenger sharing', () =
     expect(parseGreetingFromLocation('?g=broken', '')).toBeNull();
   });
 
-  it('creates clean filename slugs and ready-to-send Messenger invite copy', () => {
+  it('creates clean filename slugs and ready-to-send Messenger invite copy with music callout', () => {
     expect(makeSafeFilenameSlug('Ate Maria & Tropa!')).toBe('ate-maria-tropa');
     expect(makeSafeFilenameSlug('🎉🎆')).toBe('2027');
 
-    const cfg = sanitizeGreetingConfig({ to: 'Ate Maria', from: 'Renz' });
+    const cfg = sanitizeGreetingConfig({
+      to: 'Ate Maria',
+      from: 'Renz',
+      song: 'stars',
+    });
     const text = buildMessengerInviteText(cfg, 'https://putukanna.vercel.app/?g=abc');
     expect(text).toContain('Hindi ito utang');
     expect(text).toContain('Ate Maria');
+    expect(text).toContain(SONGS.stars.label);
     expect(text).toContain('https://putukanna.vercel.app/?g=abc');
-  });
 
-  it('extracts valid TikTok & YouTube Shorts video IDs cleanly', () => {
-    expect(
-      extractTikTokVideoId(
-        'https://www.tiktok.com/@pinoymeme/video/7481928374651928374?is_from_webapp=1'
-      )
-    ).toBe('7481928374651928374');
-    expect(
-      extractYouTubeVideoId('https://www.youtube.com/shorts/A-mLurP8F24')
-    ).toBe('A-mLurP8F24');
-    expect(extractYouTubeVideoId('https://youtu.be/qlklEF_fySU')).toBe('qlklEF_fySU');
-    expect(parseCustomVideoRef('https://www.youtube.com/shorts/v5Vj-logk_E')).toBe(
-      'yt:v5Vj-logk_E'
+    const sfxCfg = sanitizeGreetingConfig({ to: 'Tropa', song: 'none' });
+    const sfxText = buildMessengerInviteText(
+      sfxCfg,
+      'https://putukanna.vercel.app/?g=xyz'
     );
-    expect(parseCustomVideoRef('https://www.tiktok.com/@x/video/7481928374651928374')).toBe(
-      'tt:7481928374651928374'
-    );
-    expect(parseCustomVideoRef('https://example.com/nope')).toBeNull();
+    expect(sfxText).not.toContain('Turn volume up');
   });
 });

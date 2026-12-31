@@ -211,6 +211,7 @@ function createMockAudioContext() {
       return {
         ...nodeBase(),
         buffer: null,
+        loop: false,
         start(t = 0) {
           if (t < 0) paramErrors.push(`buf.start(${t})`);
           scheduledSources++;
@@ -229,17 +230,15 @@ function createMockAudioContext() {
   };
 }
 
-describe('Canvas renderer, 8-shell PyroMusical engine, banner-free guarantee & Web Audio', () => {
-  it('renders every act and every PyroMusical shell style with zero banners, balanced save/restore, and zero NaN coords', () => {
+describe('Canvas renderer, 12-shell PyroMusical engine, banner-free guarantee & Story audio modes', () => {
+  it('renders every act of the Pure PyroMusical show with zero banners, balanced save/restore, and zero NaN coords', () => {
     const cfg = sanitizeGreetingConfig({
       ...createDefaultConfig('pamilya'),
       to: 'Ate Maria',
       from: 'Renz',
       hirit: 'Happy 2027 na talaga!',
       message: 'Manigong bagong taon sa iyo!',
-      recap: true,
       song: 'sb19',
-      clips: [0, 5, 6, 7, 8, 9, 14, 21],
     });
     const timeline = buildShowTimeline(cfg);
 
@@ -251,17 +250,9 @@ describe('Canvas renderer, 8-shell PyroMusical engine, banner-free guarantee & W
     ];
 
     const sampleTimes = [
-      0.3, 1.15, 2.3, 3.1, 3.7, 4.1, 4.6, 5.8, 7.8, 11.0, 13.1, 14.2, 16.0, 18.0,
-      20.0, 22.0, 24.5, 26.5, 29.0, 30.8, 32.0, 33.2, 34.4, 36.5,
+      0.3, 1.15, 2.3, 3.1, 3.7, 4.1, 4.6, 5.8, 7.8, 11.0, 13.5, 15.0, 16.8,
+      18.5, 20.4, 22.0, 24.5, 26.5, 28.0,
     ];
-
-    // Also render Pure PyroMusical mode (recap OFF) to cover sweepingWave & pyroDrop!
-    const pureCfg = sanitizeGreetingConfig({
-      ...cfg,
-      recap: false,
-      song: 'ulti',
-    });
-    const pureTl = buildShowTimeline(pureCfg);
 
     for (const [w, h] of viewports) {
       const mock = createMockCanvasContext();
@@ -270,11 +261,6 @@ describe('Canvas renderer, 8-shell PyroMusical engine, banner-free guarantee & W
 
       for (const t of sampleTimes) {
         renderShowFrame(mock.ctx, w, h, cfg, timeline, t);
-        expect(mock.getSaveDepth()).toBe(0);
-      }
-
-      for (const t of [13.5, 15.0, 16.8, 18.5, 21.0, 25.0, 27.0]) {
-        renderShowFrame(mock.ctx, w, h, pureCfg, pureTl, t);
         expect(mock.getSaveDepth()).toBe(0);
       }
 
@@ -288,32 +274,56 @@ describe('Canvas renderer, 8-shell PyroMusical engine, banner-free guarantee & W
       expect(allText).not.toContain('PAMILYA EDITION');
       expect(allText).not.toContain('TALON PARA TUMANGKAD');
       expect(allText).not.toContain('PUTUKAN NA! 2027');
+      expect(allText).not.toContain('MEME');
     }
   });
 
-  it('schedules valid Web Audio parameters across all 8 shell styles in both sfxOnly and fallback mode', () => {
-    const cfg = sanitizeGreetingConfig({
-      ...createDefaultConfig('general'),
-      to: 'Kaibigan',
-      recap: true,
-      song: 'ulti',
-    });
-    const timeline = buildShowTimeline(cfg);
+  it('schedules valid Web Audio across sfxOnly, anthem concert backing, hype concert backing, and custom MP3 mixing', () => {
+    const anthemTl = buildShowTimeline(
+      sanitizeGreetingConfig({
+        ...createDefaultConfig('general'),
+        to: 'Kaibigan',
+        song: 'sb19',
+      })
+    );
+    const hypeTl = buildShowTimeline(
+      sanitizeGreetingConfig({
+        ...createDefaultConfig('barkada'),
+        to: 'Tropa',
+        song: 'ulti',
+      })
+    );
 
     const sfxMock = createMockAudioContext();
-    scheduleShowAudio(sfxMock.ctx, timeline, sfxMock.ctx.destination, 0, {
+    scheduleShowAudio(sfxMock.ctx, anthemTl, sfxMock.ctx.destination, 0, {
       sfxOnly: true,
     });
     expect(sfxMock.getParamErrors()).toEqual([]);
     expect(sfxMock.getScheduledSources()).toBeGreaterThan(40);
 
-    const fullMock = createMockAudioContext();
-    scheduleShowAudio(fullMock.ctx, timeline, fullMock.ctx.destination, 0, {
+    const anthemMock = createMockAudioContext();
+    scheduleShowAudio(anthemMock.ctx, anthemTl, anthemMock.ctx.destination, 0, {
       sfxOnly: false,
     });
-    expect(fullMock.getParamErrors()).toEqual([]);
-    expect(fullMock.getScheduledSources()).toBeGreaterThan(
+    expect(anthemMock.getParamErrors()).toEqual([]);
+    expect(anthemMock.getScheduledSources()).toBeGreaterThan(
       sfxMock.getScheduledSources()
     );
+
+    const hypeMock = createMockAudioContext();
+    scheduleShowAudio(hypeMock.ctx, hypeTl, hypeMock.ctx.destination, 0, {
+      sfxOnly: false,
+    });
+    expect(hypeMock.getParamErrors()).toEqual([]);
+    expect(hypeMock.getScheduledSources()).toBeGreaterThan(40);
+
+    const customMock = createMockAudioContext();
+    const fakeSongBuf = customMock.ctx.createBuffer(2, 48000, 48000);
+    scheduleShowAudio(customMock.ctx, anthemTl, customMock.ctx.destination, 0, {
+      sfxOnly: false,
+      customMusicBuffer: fakeSongBuf,
+    });
+    expect(customMock.getParamErrors()).toEqual([]);
+    expect(customMock.getScheduledSources()).toBe(sfxMock.getScheduledSources() + 1);
   });
 });

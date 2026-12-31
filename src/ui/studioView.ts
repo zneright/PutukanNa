@@ -4,19 +4,7 @@ import {
   sanitizeGreetingConfig,
   type GreetingConfig,
 } from '../core/state';
-import {
-  CLIP_CATALOG,
-  CLIP_CATEGORIES,
-  getCardThumbnailUrl,
-  getPresetClipIndices,
-  MAX_SELECTED_CLIPS,
-  pickRandomClipIndices,
-  SONG_ORDER,
-  SONGS,
-  type ClipCategory,
-  type ClipPresetId,
-  type SongId,
-} from '../data/recap';
+import { SONG_ORDER, SONGS, type SongId } from '../data/recap';
 import {
   PALETTE_ORDER,
   PALETTES,
@@ -27,7 +15,6 @@ import {
   type VersionId,
 } from '../data/versions';
 import { createInteractiveShellCue } from '../engine/fireworks';
-import { preloadMemeImages } from '../engine/memeLoader';
 import { renderShowFrame } from '../engine/renderer';
 import {
   buildShowTimeline,
@@ -76,20 +63,12 @@ export function mountStudioView(
   container: HTMLElement,
   opts: StudioViewOptions
 ): () => void {
-  let state: GreetingConfig = {
-    ...opts.initialConfig,
-    clips: [...(opts.initialConfig.clips ?? [])],
-    tiktokIds: [...(opts.initialConfig.tiktokIds ?? [])],
-  };
-  let activeCategory: ClipCategory | 'all' = 'all';
+  let state: GreetingConfig = { ...opts.initialConfig };
   let messageIdeaIndex = 0;
   let stageMode: StageMode = 'sky';
   let stageCycleStart = performance.now();
-  let pinnedMemePreviewIndex: number | null = null;
   let interactiveBursts: FireworkCue[] = [];
   let burstCounter = 1;
-
-  void preloadMemeImages(CLIP_CATALOG.map((c) => c.imagePath));
 
   const isDefaultMessageOfAnyVersion = (msg: string): boolean => {
     const trimmed = msg.trim();
@@ -145,16 +124,6 @@ export function mountStudioView(
     `;
   }).join('');
 
-  const categoryTabsHtml = CLIP_CATEGORIES.map(
-    (cat) => `
-      <button
-        type="button"
-        class="clip-cat-tab ${cat.id === 'all' ? 'is-active' : ''}"
-        data-cat="${cat.id}"
-      >${cat.label}</button>
-    `
-  ).join('');
-
   const banderitasHtml = Array.from({ length: 18 }, (_, i) => {
     const colors = ['#FFE14D', '#FF543E', '#C8F947', '#2D4BFF', '#FF3E9D', '#2EE6A6'];
     return `<span class="flag-tri" style="--f-col:${colors[i % colors.length]}; --f-delay:${(i * 0.14).toFixed(2)}s"></span>`;
@@ -193,9 +162,7 @@ export function mountStudioView(
                 </div>
                 <div class="phone-mode-bar" id="stage-mode-tabs">
                   <button type="button" class="stage-tab is-active" data-mode="sky">🎆 Name</button>
-                  <button type="button" class="stage-tab" data-mode="pyro" id="tab-mid-mode">${
-                    state.recap ? '📱 Memes' : '🎇 PyroShow'
-                  }</button>
+                  <button type="button" class="stage-tab" data-mode="pyro">🎇 PyroShow</button>
                   <button type="button" class="stage-tab" data-mode="hirit">💬 Hirit</button>
                 </div>
               </div>
@@ -205,7 +172,7 @@ export function mountStudioView(
             </div>
           </aside>
 
-          <!-- RIGHT: JOLLY WRAPPED STORY CARDS -->
+          <!-- RIGHT: CLEAN 2-PART JOLLY WRAPPED STORY CARDS -->
           <form class="deck-column" id="studio-form" novalidate>
             <!-- CARD 1: WHO & VIBE -->
             <section class="wrapped-card wrapped-card-who">
@@ -307,64 +274,10 @@ export function mountStudioView(
                   ${paletteOrbsHtml}
                 </div>
               </div>
-            </section>
-
-            <!-- CARD 3: SHOW STYLE (PURE PYROMUSICAL vs + 60FPS WRAPPED MEME CARDS) -->
-            <section class="wrapped-card wrapped-card-memes">
-              <div class="wrapped-card-head">
-                <div class="wrapped-card-title-group">
-                  <span class="wrapped-tag wrapped-tag-berry">🎇 PART 3</span>
-                  <h2 class="wrapped-heading">Choose your Show Style</h2>
-                </div>
-                <button type="button" class="mini-pill-btn mini-cyan" id="btn-peek-reels">▶ Preview Show</button>
-              </div>
-
-              <div class="show-mode-grid" id="show-mode-grid">
-                <button
-                  type="button"
-                  class="show-mode-btn ${!state.recap ? 'is-active' : ''}"
-                  data-recap-mode="pyro"
-                >
-                  <span class="show-mode-emoji">🎆</span>
-                  <strong>Pure PyroMusical</strong>
-                  <span>100% Manila Bay concert fireworks, searchlights &amp; zero-lag song!</span>
-                </button>
-                <button
-                  type="button"
-                  class="show-mode-btn ${state.recap ? 'is-active' : ''}"
-                  data-recap-mode="memes"
-                >
-                  <span class="show-mode-emoji">📱</span>
-                  <strong>+ 2026 Meme Cards</strong>
-                  <span>60fps TikTok Wrapped meme flashcards (still 100% lag-free music!)</span>
-                </button>
-              </div>
-
-              <div class="clip-picker-body" id="clip-picker-body" ${state.recap ? '' : 'hidden'}>
-                <div class="clip-actions-bar">
-                  <button type="button" class="clip-action-btn clip-action-hot" id="btn-rand-8">🎲 Shuffle 8</button>
-                  <button type="button" class="clip-action-btn clip-action-hot" id="btn-rand-10">🎲 Shuffle 10</button>
-                  <button type="button" class="clip-action-btn" data-preset="pinoy">🇵🇭 Pinoy Viral</button>
-                  <button type="button" class="clip-action-btn" data-preset="comedy">😂 Comedy</button>
-                  <button type="button" class="clip-action-btn" data-preset="relatable">🍲 Relatable</button>
-                  <button type="button" class="clip-action-btn" data-preset="global">🌍 Global</button>
-                </div>
-
-                <div class="clip-cat-tabs" id="clip-cat-tabs">
-                  ${categoryTabsHtml}
-                </div>
-
-                <div class="clip-select-bar">
-                  <span id="clip-selected-status">Selected: ${state.clips.length}/${MAX_SELECTED_CLIPS} memes</span>
-                  <span class="clip-select-hint" id="clip-toast-msg">Tap card to pick • Tap ▶ to preview</span>
-                </div>
-
-                <div class="clip-catalog-grid" id="clip-catalog-grid"></div>
-              </div>
 
               <div class="show-stats-strip">
                 <span id="duration-pill"></span>
-                <span>🔗 Private link only — no login needed</span>
+                <span>🔗 Music saved in link • IG/FB Story MP4 ready</span>
               </div>
             </section>
 
@@ -402,7 +315,7 @@ export function mountStudioView(
 
               <div class="share-quick-btns">
                 <button type="button" class="btn-poster btn-poster-cyan" id="btn-share-story-mp4">
-                  📲 9:16 Video for IG / FB Story
+                  📲 9:16 Video + Music for IG / FB Story
                 </button>
                 <button type="button" class="btn-poster btn-poster-dark" id="btn-open-link">
                   👀 Buksan Link
@@ -432,7 +345,6 @@ export function mountStudioView(
   const stageCtx = stageCanvas.getContext('2d')!;
   const stageFrame = container.querySelector<HTMLElement>('#live-stage-frame')!;
   const topPreviewBtn = container.querySelector<HTMLButtonElement>('#btn-top-preview')!;
-  const tabMidMode = container.querySelector<HTMLButtonElement>('#tab-mid-mode')!;
   const inputTo = container.querySelector<HTMLInputElement>('#input-to')!;
   const inputFrom = container.querySelector<HTMLInputElement>('#input-from')!;
   const inputHirit = container.querySelector<HTMLTextAreaElement>('#input-hirit')!;
@@ -442,10 +354,6 @@ export function mountStudioView(
   const msgCount = container.querySelector<HTMLElement>('#msg-count')!;
   const versionDesc = container.querySelector<HTMLElement>('#version-desc')!;
   const songActiveLabel = container.querySelector<HTMLElement>('#song-active-label')!;
-  const clipPickerBody = container.querySelector<HTMLElement>('#clip-picker-body')!;
-  const clipCatalogGrid = container.querySelector<HTMLElement>('#clip-catalog-grid')!;
-  const clipSelectedStatus = container.querySelector<HTMLElement>('#clip-selected-status')!;
-  const clipToastMsg = container.querySelector<HTMLElement>('#clip-toast-msg')!;
   const durationPill = container.querySelector<HTMLElement>('#duration-pill')!;
   const shareResult = container.querySelector<HTMLElement>('#share-result')!;
   const shareUrlInput =
@@ -456,60 +364,6 @@ export function mountStudioView(
 
   let cachedSafeConfig: GreetingConfig = sanitizeGreetingConfig(state);
   let cachedTimeline: ShowTimeline = buildShowTimeline(cachedSafeConfig);
-
-  const flashClipToast = (msg: string) => {
-    clipToastMsg.textContent = msg;
-    window.setTimeout(() => {
-      if (clipToastMsg.textContent === msg) {
-        clipToastMsg.textContent = 'Tap card to pick • Tap ▶ to preview';
-      }
-    }, 2600);
-  };
-
-  const renderClipCatalog = () => {
-    const visibleCards =
-      activeCategory === 'all'
-        ? CLIP_CATALOG
-        : CLIP_CATALOG.filter((c) => c.category === activeCategory);
-
-    clipSelectedStatus.textContent = `Selected: ${state.clips.length}/${MAX_SELECTED_CLIPS} memes`;
-
-    clipCatalogGrid.innerHTML = visibleCards
-      .map((card) => {
-        const orderPos = state.clips.indexOf(card.index);
-        const isSelected = orderPos !== -1;
-        return `
-          <article
-            class="clip-pick-card ${isSelected ? 'is-selected' : ''}"
-            data-clip-index="${card.index}"
-            style="--clip-accent:${card.accent}"
-          >
-            <img src="${escapeAttr(getCardThumbnailUrl(card))}" alt="${escapeAttr(card.title)}" loading="lazy" />
-            <div class="clip-pick-overlay">
-              <div class="clip-pick-top">
-                <span class="clip-order-badge ${isSelected ? 'is-on' : ''}">
-                  ${isSelected ? `#${orderPos + 1}` : '+'}
-                </span>
-                <button
-                  type="button"
-                  class="clip-preview-btn"
-                  data-preview-clip="${card.index}"
-                  title="Preview card in phone"
-                  aria-label="Preview ${escapeAttr(card.title)}"
-                >▶</button>
-              </div>
-              <div class="clip-pick-bottom">
-                <span class="clip-pick-handle">${escapeAttr(card.handle)}</span>
-                <strong>${escapeAttr(card.title)}</strong>
-              </div>
-            </div>
-          </article>
-        `;
-      })
-      .join('');
-  };
-
-  renderClipCatalog();
 
   const spawnInteractiveBurst = (nx: number, ny: number) => {
     const palette = PALETTES[cachedSafeConfig.palette];
@@ -527,9 +381,8 @@ export function mountStudioView(
     setTimeout(() => spawnInteractiveBurst(0.76, 0.24), 130);
   };
 
-  const setStageMode = (mode: StageMode, pinnedCardIdx: number | null = null) => {
+  const setStageMode = (mode: StageMode) => {
     stageMode = mode;
-    pinnedMemePreviewIndex = pinnedCardIdx;
     stageCycleStart = performance.now();
     container.querySelectorAll<HTMLButtonElement>('.stage-tab').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.mode === mode);
@@ -545,10 +398,7 @@ export function mountStudioView(
 
     const secs = Math.round(cachedTimeline.totalDuration);
     const songDef = SONGS[state.song];
-    tabMidMode.textContent = state.recap ? '📱 Memes' : '🎇 PyroShow';
-    durationPill.textContent = !state.recap
-      ? `⏱ ~${secs}s • Pure PyroMusical (${songDef.bpm} BPM)`
-      : `⏱ ~${secs}s • PyroMusical + ${cachedTimeline.recapSlides.length} Meme Cards`;
+    durationPill.textContent = `⏱ ~${secs}s • Pure PyroMusical (${songDef.bpm} BPM)`;
     topPreviewBtn.textContent =
       state.song === 'none'
         ? '▶ PLAY PYROMUSICAL (SFX ONLY) 🔊'
@@ -556,11 +406,7 @@ export function mountStudioView(
   };
 
   const emitChange = () => {
-    opts.onChange?.({
-      ...state,
-      clips: [...state.clips],
-      tiktokIds: [...state.tiktokIds],
-    });
+    opts.onChange?.({ ...state });
     syncPreviewModel();
   };
 
@@ -590,7 +436,7 @@ export function mountStudioView(
   container.querySelector('#stage-mode-tabs')?.addEventListener('click', (ev) => {
     const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('.stage-tab');
     if (!btn?.dataset.mode) return;
-    setStageMode(btn.dataset.mode as StageMode, null);
+    setStageMode(btn.dataset.mode as StageMode);
     if (btn.dataset.mode === 'sky' || btn.dataset.mode === 'pyro') {
       triggerCelebrationPair();
     }
@@ -608,28 +454,11 @@ export function mountStudioView(
       );
       previewT = cachedTimeline.acts.hirit.start + 0.25 + (elapsed % hSpan);
     } else if (stageMode === 'pyro') {
-      if (cachedTimeline.recapSlides.length > 0) {
-        if (pinnedMemePreviewIndex !== null) {
-          const slide = cachedTimeline.recapSlides.find(
-            (s) => s.card.index === pinnedMemePreviewIndex
-          );
-          if (slide) {
-            previewT = slide.start + 0.25 + (elapsed % 1.15);
-          } else {
-            const span = Math.max(1.5, cachedTimeline.acts.recap.end - cachedTimeline.acts.recap.start);
-            previewT = cachedTimeline.acts.recap.start + (elapsed % span);
-          }
-        } else {
-          const span = Math.max(1.5, cachedTimeline.acts.recap.end - cachedTimeline.acts.recap.start);
-          previewT = cachedTimeline.acts.recap.start + (elapsed % span);
-        }
-      } else {
-        const dropSpan = Math.max(
-          4.0,
-          cachedTimeline.acts.pyroDrop.end - cachedTimeline.acts.pyroDrop.start
-        );
-        previewT = cachedTimeline.acts.pyroDrop.start + (elapsed % dropSpan);
-      }
+      const dropSpan = Math.max(
+        4.0,
+        cachedTimeline.acts.pyroDrop.end - cachedTimeline.acts.pyroDrop.start
+      );
+      previewT = cachedTimeline.acts.pyroDrop.start + (elapsed % dropSpan);
     }
 
     // Offset interactive tap bursts smoothly onto previewT's timebase
@@ -751,111 +580,12 @@ export function mountStudioView(
     triggerCelebrationPair();
   });
 
-  container.querySelector('#btn-peek-reels')?.addEventListener('click', () => {
-    setStageMode('pyro', null);
-    stageFrame.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
-
   container.querySelector('#msg-idea-btn')?.addEventListener('click', () => {
     const ideas = VERSIONS[state.version].messageIdeas;
     messageIdeaIndex = (messageIdeaIndex + 1) % ideas.length;
     state.message = ideas[messageIdeaIndex];
     inputMessage.value = state.message;
     msgCount.textContent = `${state.message.length}/${FIELD_LIMITS.message}`;
-    emitChange();
-  });
-
-  // Show Mode Switcher: Pure PyroMusical vs + 2026 Meme Cards
-  container.querySelector('#show-mode-grid')?.addEventListener('click', (ev) => {
-    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('.show-mode-btn');
-    if (!btn?.dataset.recapMode) return;
-    state.recap = btn.dataset.recapMode === 'memes';
-    clipPickerBody.hidden = !state.recap;
-    container.querySelectorAll<HTMLButtonElement>('.show-mode-btn').forEach((b) => {
-      b.classList.toggle('is-active', b === btn);
-    });
-    emitChange();
-    setStageMode('pyro', null);
-    triggerCelebrationPair();
-  });
-
-  const applyPickedClips = (indices: number[], toastLabel: string) => {
-    state.clips = [...indices];
-    renderClipCatalog();
-    emitChange();
-    flashClipToast(toastLabel);
-    triggerCelebrationPair();
-  };
-
-  container.querySelector('#btn-rand-8')?.addEventListener('click', () => {
-    applyPickedClips(pickRandomClipIndices(8), '🎲 Shuffled 8 random 2026 memes!');
-  });
-
-  container.querySelector('#btn-rand-10')?.addEventListener('click', () => {
-    applyPickedClips(pickRandomClipIndices(10), '🎲 Shuffled 10 random 2026 memes!');
-  });
-
-  container.querySelector('.clip-actions-bar')?.addEventListener('click', (ev) => {
-    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('[data-preset]');
-    if (!btn?.dataset.preset) return;
-    const preset = btn.dataset.preset as ClipPresetId;
-    applyPickedClips(
-      getPresetClipIndices(preset),
-      `✨ Loaded ${btn.textContent?.trim() ?? ''} mix!`
-    );
-  });
-
-  container.querySelector('#clip-cat-tabs')?.addEventListener('click', (ev) => {
-    const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('.clip-cat-tab');
-    if (!btn?.dataset.cat) return;
-    activeCategory = btn.dataset.cat as ClipCategory | 'all';
-    container.querySelectorAll<HTMLButtonElement>('.clip-cat-tab').forEach((b) => {
-      b.classList.toggle('is-active', b.dataset.cat === activeCategory);
-    });
-    renderClipCatalog();
-  });
-
-  clipCatalogGrid.addEventListener('click', (ev) => {
-    const previewBtn = (ev.target as HTMLElement).closest<HTMLButtonElement>(
-      '.clip-preview-btn'
-    );
-    if (previewBtn?.dataset.previewClip !== undefined) {
-      ev.stopPropagation();
-      const idx = Number(previewBtn.dataset.previewClip);
-      if (!state.clips.includes(idx)) {
-        if (state.clips.length >= MAX_SELECTED_CLIPS) {
-          state.clips[state.clips.length - 1] = idx;
-        } else {
-          state.clips.push(idx);
-        }
-        renderClipCatalog();
-        emitChange();
-      }
-      setStageMode('pyro', idx);
-      stageFrame.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
-
-    const cardEl = (ev.target as HTMLElement).closest<HTMLElement>('.clip-pick-card');
-    if (!cardEl?.dataset.clipIndex) return;
-    const clipIdx = Number(cardEl.dataset.clipIndex);
-    const existingPos = state.clips.indexOf(clipIdx);
-
-    if (existingPos !== -1) {
-      if (state.clips.length <= 1) {
-        flashClipToast('Keep at least 1 meme selected (or switch to Pure PyroMusical)');
-        return;
-      }
-      state.clips.splice(existingPos, 1);
-    } else {
-      if (state.clips.length >= MAX_SELECTED_CLIPS) {
-        flashClipToast(`Max ${MAX_SELECTED_CLIPS} memes! Unselect one first.`);
-        return;
-      }
-      state.clips.push(clipIdx);
-    }
-
-    renderClipCatalog();
     emitChange();
   });
 

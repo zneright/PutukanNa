@@ -1,9 +1,15 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { scheduleShowAudio } from '../audio/synth';
 import { makeSafeFilenameSlug, type GreetingConfig } from '../core/state';
-import { preloadMemeImages } from '../engine/memeLoader';
 import { renderShowFrame } from '../engine/renderer';
 import { buildShowTimeline } from '../engine/timeline';
+
+export type ExportAudioMode = 'concert' | 'sfxOnly' | 'customFile';
+
+export interface ExportVideoOptions {
+  audioMode?: ExportAudioMode;
+  customAudioFile?: File | null;
+}
 
 export interface ExportProgress {
   phase: 'preparing' | 'audio' | 'video' | 'finalizing' | 'recording';
@@ -88,25 +94,39 @@ function throwIfAborted(signal?: AbortSignal) {
   }
 }
 
+async function decodeCustomAudioFile(
+  ctx: BaseAudioContext,
+  file: File
+): Promise<AudioBuffer> {
+  try {
+    const raw = await file.arrayBuffer();
+    return await ctx.decodeAudioData(raw.slice(0));
+  } catch {
+    throw new Error(
+      'Hindi ma-decode ang audio file na iyon. Subukan ang MP3, M4A, o WAV.'
+    );
+  }
+}
+
 async function exportWithWebCodecs(
   config: GreetingConfig,
   onProgress: (p: ExportProgress) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  options: ExportVideoOptions = {}
 ): Promise<ExportResult> {
   const videoCfg = await pickSupportedVideoConfig();
   if (!videoCfg) {
     throw new Error('WebCodecs H.264 unavailable');
   }
   const audioSupport = await pickSupportedAudioConfig();
+  const audioMode: ExportAudioMode = options.audioMode ?? 'concert';
   const timeline = buildShowTimeline(config);
-  await preloadMemeImages(timeline.recapSlides.map((s) => s.card.imagePath));
   const duration = timeline.totalDuration;
   const totalFrames = Math.ceil(duration * EXPORT_FPS);
 
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
   }
-  await preloadMemeImages(timeline.recapSlides.map((s) => s.card.imagePath));
   throwIfAborted(signal);
 
   const target = new ArrayBufferTarget();
@@ -131,15 +151,34 @@ async function exportWithWebCodecs(
 
   // 1. Render & encode synchronized stereo audio offline
   if (audioSupport && typeof OfflineAudioContext !== 'undefined') {
+    const audioMsg =
+      audioMode === 'customFile'
+        ? 'Mini-mix ang napiling MP3/M4A song + fireworks...'
+        : audioMode === 'sfxOnly'
+          ? 'Inihahanda ang crisp fireworks SFX para sa IG/FB Music Sticker...'
+          : 'Inihahanda ang BPM concert soundtrack + fireworks audio...';
     onProgress({
       phase: 'audio',
       percent: 4,
-      message: 'Inihahanda ang torotot at fireworks audio...',
+      message: audioMsg,
     });
 
     const totalSamples = Math.ceil((duration + 0.15) * AUDIO_SAMPLE_RATE);
     const offlineCtx = new OfflineAudioContext(2, totalSamples, AUDIO_SAMPLE_RATE);
-    scheduleShowAudio(offlineCtx, timeline, offlineCtx.destination, 0);
+
+    let customMusicBuffer: AudioBuffer | null = null;
+    if (audioMode === 'customFile' && options.customAudioFile) {
+      customMusicBuffer = await decodeCustomAudioFile(
+        offlineCtx,
+        options.customAudioFile
+      );
+      throwIfAborted(signal);
+    }
+
+    scheduleShowAudio(offlineCtx, timeline, offlineCtx.destination, 0, {
+      sfxOnly: audioMode === 'sfxOnly',
+      customMusicBuffer,
+    });
     const renderedBuffer = await offlineCtx.startRendering();
     throwIfAborted(signal);
 
@@ -195,7 +234,7 @@ async function exportWithWebCodecs(
   onProgress({
     phase: 'video',
     percent: 12,
-    message: 'Nagre-render ng 9:16 video para sa FB & TikTok...',
+    message: 'Nagre-render ng 9:16 PyroMusical video para sa IG & FB Story...',
   });
 
   // 2. Render & encode deterministic 30fps portrait canvas frames
@@ -277,14 +316,15 @@ async function exportWithWebCodecs(
 async function exportWithMediaRecorder(
   config: GreetingConfig,
   onProgress: (p: ExportProgress) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  options: ExportVideoOptions = {}
 ): Promise<ExportResult> {
   if (typeof MediaRecorder === 'undefined') {
     throw new Error('Hindi suportado ng browser na ito ang video export.');
   }
 
+  const audioMode: ExportAudioMode = options.audioMode ?? 'concert';
   const timeline = buildShowTimeline(config);
-  await preloadMemeImages(timeline.recapSlides.map((s) => s.card.imagePath));
   const duration = timeline.totalDuration;
   const canvas = document.createElement('canvas');
   canvas.width = EXPORT_WIDTH;
@@ -316,8 +356,26 @@ async function exportWithMediaRecorder(
     if (audioCtx.state === 'suspended') {
       await audioCtx.resume();
     }
+
+    let customMusicBuffer: AudioBuffer | null = null;
+    if (audioMode === 'customFile' && options.customAudioFile) {
+      onProgress({
+        phase: 'audio',
+        percent: 5,
+        message: 'Inihahanda ang napiling audio file...',
+      });
+      customMusicBuffer = await decodeCustomAudioFile(
+        audioCtx,
+        options.customAudioFile
+      );
+      throwIfAborted(signal);
+    }
+
     const dest = audioCtx.createMediaStreamDestination();
-    scheduleShowAudio(audioCtx, timeline, dest, audioCtx.currentTime + 0.05);
+    scheduleShowAudio(audioCtx, timeline, dest, audioCtx.currentTime + 0.05, {
+      sfxOnly: audioMode === 'sfxOnly',
+      customMusicBuffer,
+    });
     combinedTracks.push(...dest.stream.getAudioTracks());
   }
 
@@ -401,7 +459,8 @@ async function exportWithMediaRecorder(
 export async function exportGreetingVideo(
   config: GreetingConfig,
   onProgress: (p: ExportProgress) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  options: ExportVideoOptions = {}
 ): Promise<ExportResult> {
   onProgress({
     phase: 'preparing',
@@ -412,9 +471,13 @@ export async function exportGreetingVideo(
   const canWebCodecs = (await pickSupportedVideoConfig()) !== null;
   if (canWebCodecs) {
     try {
-      return await exportWithWebCodecs(config, onProgress, signal);
+      return await exportWithWebCodecs(config, onProgress, signal, options);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
+        throw err;
+      }
+      // Re-throw clear user audio decode errors rather than retrying identically
+      if (err instanceof Error && err.message.includes('audio file')) {
         throw err;
       }
       // Fall back smoothly to MediaRecorder if hardware encoder rejects config
@@ -426,7 +489,7 @@ export async function exportGreetingVideo(
     }
   }
 
-  return exportWithMediaRecorder(config, onProgress, signal);
+  return exportWithMediaRecorder(config, onProgress, signal, options);
 }
 
 export function triggerBlobDownload(blob: Blob, filename: string): void {

@@ -3,10 +3,15 @@ import type { FireworkCue, ShowTimeline, TorototCue } from '../engine/timeline';
 
 export interface ScheduleAudioOptions {
   /**
-   * When true (selected YouTube song plays live via MusicController), schedules ONLY crisp
-   * countdown ticks, torotot fanfare, firework booms/crackles, and cut whooshes so there is zero melody clash!
+   * When true (selected YouTube song plays live OR user exports SFX-only for IG/FB Music Sticker),
+   * schedules ONLY crisp countdown ticks, torotot fanfare, and stereo firework booms/crackles!
    */
   sfxOnly?: boolean;
+  /**
+   * Optional real user-provided song AudioBuffer (MP3/M4A/WAV) mixed seamlessly with fireworks
+   * during 9:16 IG / FB Story MP4 export!
+   */
+  customMusicBuffer?: AudioBuffer | null;
 }
 
 function createNoiseBuffer(ctx: BaseAudioContext, seconds = 2.5): AudioBuffer {
@@ -125,35 +130,6 @@ function scheduleCountdownRiserAndCheer(
   cGain.connect(dest);
   cheerSrc.start(cheerStart);
   cheerSrc.stop(cheerStart + 1.85);
-}
-
-function scheduleWhooshCut(
-  ctx: BaseAudioContext,
-  noiseBuffer: AudioBuffer,
-  dest: AudioNode,
-  time: number,
-  intensity = 0.18
-) {
-  const start = Math.max(0.01, time - 0.12);
-  const src = ctx.createBufferSource();
-  src.buffer = noiseBuffer;
-  const bp = ctx.createBiquadFilter();
-  bp.type = 'bandpass';
-  bp.Q.value = 1.9;
-  bp.frequency.setValueAtTime(420, start);
-  bp.frequency.exponentialRampToValueAtTime(2800, time + 0.04);
-  bp.frequency.exponentialRampToValueAtTime(520, time + 0.16);
-
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0.0001, start);
-  g.gain.linearRampToValueAtTime(intensity, time);
-  g.gain.exponentialRampToValueAtTime(0.0001, time + 0.18);
-
-  src.connect(bp);
-  bp.connect(g);
-  g.connect(dest);
-  src.start(start);
-  src.stop(time + 0.2);
 }
 
 function scheduleTorotot(
@@ -365,93 +341,200 @@ function scheduleFireworkSound(
   }
 }
 
-function scheduleFallbackBackingMusic(
+/**
+ * Lush, full-produced BPM-locked Concert Soundtrack baked into exported 9:16 IG/FB Story MP4s!
+ * - 'anthem' (SB19 Memories, Shooting for the Stars, MAPA, Multo): warm detuned stadium synth
+ *   chord pads (I - V - vi - IV), sparkling piano/bell arpeggios, emotional bass swells & drums!
+ * - 'hype' (ULTI AGAD, Hev Abi, O Side Mafia, Budots): punchy 808 sub-bass slides, crisp festival
+ *   kicks/claps/hi-hats at the exact song BPM, and bright synth festival stabs!
+ */
+function scheduleConcertBackingMusic(
   ctx: BaseAudioContext,
   noiseBuffer: AudioBuffer,
   dest: AudioNode,
   timeline: ShowTimeline,
   offset: number
 ) {
-  const startBeat = timeline.midnightTime + 0.2;
-  const endBeat = timeline.totalDuration - 0.3;
-  const stepDur = 0.25;
+  const startBeat = 0.25;
+  const endBeat = timeline.totalDuration - 0.15;
+  const bpm = Math.max(76, Math.min(144, timeline.bpm || 118));
+  const beatDur = 60 / bpm;
+  const eighth = beatDur / 2;
+  const isHype = timeline.musicStyle === 'hype';
 
-  const melody = [
-    523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 783.99,
-    587.33, 783.99, 880.0, 1046.5, 880.0, 783.99, 659.25, 587.33,
+  // Warm lush C-major / A-minor anthemic chords (I -> V -> vi -> IV)
+  const anthemChords = [
+    [261.63, 329.63, 392.0, 493.88], // Cmaj7
+    [196.0, 293.66, 392.0, 493.88], // G(add9)
+    [220.0, 261.63, 329.63, 392.0], // Am7
+    [174.61, 261.63, 329.63, 440.0], // Fmaj7
   ];
-  const bassNotes = [130.81, 146.83, 164.81, 196.0];
+  const anthemRoots = [130.81, 98.0, 110.0, 87.31];
+  const anthemLead = [
+    523.25, 659.25, 783.99, 987.77, 783.99, 659.25, 587.33, 783.99,
+    880.0, 783.99, 659.25, 523.25, 587.33, 659.25, 783.99, 1046.5,
+  ];
 
+  // Energetic festival minor/hyped progression for ULTI AGAD / Geng Geng / Budots
+  const hypeRoots = [110.0, 110.0, 87.31, 98.0];
+  const hypeStabs = [
+    [220.0, 261.63, 329.63], // Am
+    [220.0, 329.63, 440.0], // A5
+    [174.61, 220.0, 261.63], // F
+    [196.0, 246.94, 293.66], // G
+  ];
+  const hypeLead = [
+    440.0, 523.25, 659.25, 523.25, 440.0, 392.0, 440.0, 659.25,
+    587.33, 523.25, 440.0, 392.0, 440.0, 523.25, 659.25, 880.0,
+  ];
+
+  // Layer 1: Warm Stadium Chord Pads every 4 beats (1 bar)
+  const barDur = beatDur * 4;
+  let barIdx = 0;
+  for (let bt = startBeat; bt < endBeat; bt += barDur) {
+    const absT = offset + bt;
+    const isDrop =
+      bt >= timeline.midnightTime - 0.2 &&
+      (bt < timeline.acts.hirit.start ||
+        (bt >= timeline.acts.pyroDrop.start && bt < timeline.acts.message.start) ||
+        bt >= timeline.acts.finale.start);
+    const chord = isHype
+      ? hypeStabs[barIdx % hypeStabs.length]
+      : anthemChords[barIdx % anthemChords.length];
+    const padDur = Math.min(barDur + 0.12, endBeat - bt + 0.15);
+
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.setValueAtTime(isDrop ? 2400 : 1450, absT);
+    const padGain = ctx.createGain();
+    const peakPad = isHype ? 0.055 : isDrop ? 0.088 : 0.068;
+    padGain.gain.setValueAtTime(0.0001, absT);
+    padGain.gain.linearRampToValueAtTime(peakPad, absT + 0.14);
+    padGain.gain.setValueAtTime(peakPad * 0.85, absT + Math.max(0.2, padDur - 0.25));
+    padGain.gain.exponentialRampToValueAtTime(0.0001, absT + padDur);
+    padFilter.connect(padGain);
+    padGain.connect(dest);
+
+    chord.forEach((freq, nIdx) => {
+      const osc = ctx.createOscillator();
+      osc.type = isHype ? 'sawtooth' : nIdx % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq * (1 + (nIdx - 1.5) * 0.003), absT);
+      osc.connect(padFilter);
+      osc.start(absT);
+      osc.stop(absT + padDur + 0.05);
+    });
+
+    barIdx++;
+  }
+
+  // Layer 2: BPM-Locked Beats, 808 Sub-Bass, Sparkling Lead & Festival Percussion
   let step = 0;
-  for (let t = startBeat; t < endBeat; t += stepDur) {
+  for (let t = startBeat; t < endBeat; t += eighth) {
     const absT = offset + t;
-    const isReels = t >= timeline.acts.recap.start && t < timeline.acts.recap.end;
+    const isPreMidnight = t < timeline.midnightTime - 0.05;
     const isMessage = t >= timeline.acts.message.start && t < timeline.acts.message.end;
-    const isFinale = t >= timeline.acts.finale.start;
+    const isPeak =
+      (t >= timeline.midnightTime && t < timeline.acts.hirit.start) ||
+      (t >= timeline.acts.pyroDrop.start && t < timeline.acts.message.start) ||
+      t >= timeline.acts.finale.start;
+    const bar = Math.floor(step / 8);
 
-    if ((isReels || isFinale) && step % 2 === 0) {
+    // Punchy Kick / 808 Bass on beats
+    if (!isPreMidnight && !isMessage && (step % 2 === 0 || (isHype && step % 8 === 3))) {
       const kick = ctx.createOscillator();
       const kg = ctx.createGain();
       kick.type = 'sine';
-      kick.frequency.setValueAtTime(135, absT);
-      kick.frequency.exponentialRampToValueAtTime(44, absT + 0.12);
+      kick.frequency.setValueAtTime(isHype ? 150 : 132, absT);
+      kick.frequency.exponentialRampToValueAtTime(42, absT + (isHype ? 0.16 : 0.12));
       kg.gain.setValueAtTime(0.0001, absT);
-      kg.gain.linearRampToValueAtTime(isReels ? 0.24 : 0.2, absT + 0.008);
-      kg.gain.exponentialRampToValueAtTime(0.0001, absT + 0.15);
+      kg.gain.linearRampToValueAtTime(isPeak ? 0.28 : 0.2, absT + 0.008);
+      kg.gain.exponentialRampToValueAtTime(0.0001, absT + (isHype ? 0.2 : 0.15));
       kick.connect(kg);
       kg.connect(dest);
       kick.start(absT);
-      kick.stop(absT + 0.17);
+      kick.stop(absT + 0.22);
     }
 
-    if (step % 2 === 0 || (isReels && step % 4 === 3)) {
-      const freq = melody[step % melody.length];
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = isMessage ? 'sine' : 'triangle';
-      osc.frequency.setValueAtTime(freq, absT);
-      gain.gain.setValueAtTime(0.0001, absT);
-      gain.gain.linearRampToValueAtTime(
-        isMessage ? 0.065 : isReels ? 0.1 : 0.08,
-        absT + 0.012
-      );
-      gain.gain.exponentialRampToValueAtTime(0.0001, absT + (isMessage ? 0.48 : 0.28));
-      osc.connect(gain);
-      gain.connect(dest);
-      osc.start(absT);
-      osc.stop(absT + 0.5);
-    }
-
-    if (!isMessage && step % 4 === 0) {
-      const bFreq = bassNotes[Math.floor(step / 4) % bassNotes.length];
+    // Deep Sub-Bass Groove
+    if (step % 4 === 0 && !isPreMidnight) {
+      const bFreq = isHype
+        ? hypeRoots[bar % hypeRoots.length]
+        : anthemRoots[bar % anthemRoots.length];
       const bass = ctx.createOscillator();
       const bGain = ctx.createGain();
-      bass.type = 'sine';
+      bass.type = isHype ? 'triangle' : 'sine';
       bass.frequency.setValueAtTime(bFreq, absT);
       bGain.gain.setValueAtTime(0.0001, absT);
-      bGain.gain.linearRampToValueAtTime(0.11, absT + 0.016);
-      bGain.gain.exponentialRampToValueAtTime(0.0001, absT + 0.42);
+      bGain.gain.linearRampToValueAtTime(isMessage ? 0.08 : 0.15, absT + 0.018);
+      bGain.gain.exponentialRampToValueAtTime(0.0001, absT + beatDur * 1.85);
       bass.connect(bGain);
       bGain.connect(dest);
       bass.start(absT);
-      bass.stop(absT + 0.45);
+      bass.stop(absT + beatDur * 1.9);
     }
 
-    if (!isMessage && step % 2 === 1) {
+    // Festival Snare / Clap on backbeat (beats 2 & 4)
+    if (!isPreMidnight && !isMessage && step % 4 === 2) {
+      const clap = ctx.createBufferSource();
+      clap.buffer = noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = isHype ? 1750 : 1450;
+      bp.Q.value = 1.2;
+      const cg = ctx.createGain();
+      cg.gain.setValueAtTime(0.0001, absT);
+      cg.gain.linearRampToValueAtTime(isPeak ? 0.14 : 0.09, absT + 0.006);
+      cg.gain.exponentialRampToValueAtTime(0.0001, absT + 0.13);
+      clap.connect(bp);
+      bp.connect(cg);
+      cg.connect(dest);
+      clap.start(absT);
+      clap.stop(absT + 0.15);
+    }
+
+    // Sparkling Bell/Piano Arpeggio or Hype Synth Hook
+    if (step % 2 === 0 || (isPeak && step % 4 === 3)) {
+      const leadArr = isHype ? hypeLead : anthemLead;
+      const freq = leadArr[step % leadArr.length];
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = isHype ? 'sawtooth' : isMessage ? 'sine' : 'triangle';
+      const lpf = ctx.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.setValueAtTime(isHype ? 2600 : 3200, absT);
+      osc.frequency.setValueAtTime(freq, absT);
+      gain.gain.setValueAtTime(0.0001, absT);
+      gain.gain.linearRampToValueAtTime(
+        isMessage ? 0.075 : isPeak ? 0.115 : 0.082,
+        absT + 0.012
+      );
+      gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        absT + (isMessage ? beatDur * 1.1 : eighth * 1.45)
+      );
+      osc.connect(lpf);
+      lpf.connect(gain);
+      gain.connect(dest);
+      osc.start(absT);
+      osc.stop(absT + beatDur * 1.2);
+    }
+
+    // Crisp Hi-Hat Shimmer
+    if (!isPreMidnight && !isMessage && (step % 2 === 1 || (isHype && isPeak))) {
       const sh = ctx.createBufferSource();
       sh.buffer = noiseBuffer;
       const hp = ctx.createBiquadFilter();
       hp.type = 'highpass';
-      hp.frequency.value = 5800;
+      hp.frequency.value = 6400;
       const sg = ctx.createGain();
       sg.gain.setValueAtTime(0.0001, absT);
-      sg.gain.linearRampToValueAtTime(0.036, absT + 0.005);
-      sg.gain.exponentialRampToValueAtTime(0.0001, absT + 0.055);
+      sg.gain.linearRampToValueAtTime(isPeak ? 0.045 : 0.028, absT + 0.004);
+      sg.gain.exponentialRampToValueAtTime(0.0001, absT + 0.05);
       sh.connect(hp);
       hp.connect(sg);
       sg.connect(dest);
       sh.start(absT);
-      sh.stop(absT + 0.065);
+      sh.stop(absT + 0.06);
     }
 
     step++;
@@ -465,7 +548,7 @@ export function scheduleShowAudio(
   startOffset = 0,
   options: ScheduleAudioOptions = {}
 ) {
-  const { sfxOnly = false } = options;
+  const { sfxOnly = false, customMusicBuffer = null } = options;
 
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -10;
@@ -475,7 +558,7 @@ export function scheduleShowAudio(
   comp.release.value = 0.16;
 
   const master = ctx.createGain();
-  master.gain.value = sfxOnly ? 0.72 : 0.94;
+  master.gain.value = sfxOnly || customMusicBuffer ? 0.72 : 0.94;
   master.connect(comp);
   comp.connect(destination);
 
@@ -519,22 +602,23 @@ export function scheduleShowAudio(
     );
   }
 
-  // Snappy transition whooshes on every clip switch (works cleanly over SB19 too!)
-  if (timeline.acts.recapIntro.end > timeline.acts.recapIntro.start) {
-    scheduleWhooshCut(
-      ctx,
-      noiseBuffer,
-      master,
-      startOffset + timeline.acts.recapIntro.start,
-      0.2
-    );
-  }
-  for (const slide of timeline.recapSlides) {
-    scheduleWhooshCut(ctx, noiseBuffer, master, startOffset + slide.start, 0.16);
-  }
-
-  if (!sfxOnly) {
-    scheduleFallbackBackingMusic(ctx, noiseBuffer, master, timeline, startOffset);
+  // Optional custom MP3/M4A song mixed cleanly into exported 9:16 IG/FB Story MP4!
+  if (customMusicBuffer) {
+    const songSrc = ctx.createBufferSource();
+    songSrc.buffer = customMusicBuffer;
+    songSrc.loop = true;
+    const songGain = ctx.createGain();
+    const fadeOutStart = startOffset + Math.max(0.5, timeline.totalDuration - 1.2);
+    songGain.gain.setValueAtTime(0.0001, startOffset);
+    songGain.gain.linearRampToValueAtTime(0.84, startOffset + 0.35);
+    songGain.gain.setValueAtTime(0.84, fadeOutStart);
+    songGain.gain.exponentialRampToValueAtTime(0.0001, startOffset + timeline.totalDuration + 0.08);
+    songSrc.connect(songGain);
+    songGain.connect(comp);
+    songSrc.start(startOffset);
+    songSrc.stop(startOffset + timeline.totalDuration + 0.12);
+  } else if (!sfxOnly) {
+    scheduleConcertBackingMusic(ctx, noiseBuffer, master, timeline, startOffset);
   }
 }
 

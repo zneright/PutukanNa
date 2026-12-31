@@ -1,11 +1,15 @@
 import type { GreetingConfig } from '../core/state';
+import { SONGS } from '../data/recap';
 
 export function buildMessengerInviteText(
   config: GreetingConfig,
   url: string
 ): string {
   const fromPart = config.from ? ` (mula kay ${config.from})` : '';
-  return `🎆 May nagpadala sa'yo${fromPart}. Hindi ito utang!\nBuksan mo 'to para sa 2027 fireworks greeting para kay ${config.to}:\n${url}`;
+  const songDef = SONGS[config.song];
+  const songLine =
+    config.song !== 'none' ? `\n🔊 Turn volume up — may ${songDef.label}!` : '';
+  return `🎆 May nagpadala sa'yo${fromPart}. Hindi ito utang!${songLine}\nBuksan mo 'to para sa 2027 PyroMusical greeting para kay ${config.to}:\n${url}`;
 }
 
 /**
