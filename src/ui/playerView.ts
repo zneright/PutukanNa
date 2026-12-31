@@ -41,7 +41,7 @@ export function mountPlayerView(
   const totalPreloadItems = hasMusic ? 1 : 0;
 
   container.innerHTML = `
-    <div class="player-shell" id="player-shell">
+    <div class="player-shell" id="player-shell" data-made-by="zneright">
       <canvas id="show-canvas" class="show-canvas"></canvas>
 
       <!-- Minimal HUD: ZERO version/Pamilya/Kilig banners! -->
@@ -77,7 +77,7 @@ export function mountPlayerView(
         }
         <div class="fiesta-ticket">
           <div class="ticket-top-strip">
-            <div class="ticket-stamp">🎆 2027 PYROMUSICAL • HINDI ITO UTANG</div>
+            <div class="ticket-stamp">🎆 2027 SURPRISE • HINDI ITO UTANG</div>
           </div>
 
           <h1 class="ticket-headline">May nagpadala sa'yo.<br />Hindi ito utang.</h1>
@@ -211,7 +211,7 @@ export function mountPlayerView(
     if (readyNow >= 1) {
       isAllDataLoaded = true;
       preloadWrap.classList.add('is-ready');
-      if (preloadLabel) preloadLabel.textContent = '✅ READY FOR PYROMUSICAL!';
+      if (preloadLabel) preloadLabel.textContent = '✅ ALL READY TO PLAY!';
       tapOpenBtn.disabled = false;
       tapOpenBtn.classList.remove('is-loading');
       tapOpenBtn.textContent = '🎆 ALL READY — TAP PARA BUKSAN!';

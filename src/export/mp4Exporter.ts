@@ -234,7 +234,7 @@ async function exportWithWebCodecs(
   onProgress({
     phase: 'video',
     percent: 12,
-    message: 'Nagre-render ng 9:16 PyroMusical video para sa IG & FB Story...',
+    message: 'Nagre-render ng 9:16 fireworks video para sa IG & FB Story...',
   });
 
   // 2. Render & encode deterministic 30fps portrait canvas frames

@@ -1,6 +1,7 @@
 {
   "name": "putukan-na-2027",
   "version": "1.0.0",
+  "author": "zneright",
   "private": true,
   "type": "module",
   "scripts": {

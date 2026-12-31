@@ -130,13 +130,13 @@ export function mountStudioView(
   }).join('');
 
   container.innerHTML = `
-    <div class="fiesta-page">
+    <div class="fiesta-page" data-made-by="zneright">
       <div class="banderitas-bar" aria-hidden="true">${banderitasHtml}</div>
 
       <div class="fiesta-shell">
         <header class="fiesta-hero">
           <div class="wrapped-badges-row">
-            <span class="wrapped-pill wp-lime">🎆 MANILA PYROMUSICAL</span>
+            <span class="wrapped-pill wp-lime">🎆 2027 FIREWORKS SHOW</span>
             <span class="wrapped-pill wp-pink">🎵 ZERO-LAG MUSIC</span>
             <span class="wrapped-pill wp-cobalt">🎉 2027 WRAPPED GIFT</span>
           </div>
@@ -145,7 +145,7 @@ export function mountStudioView(
             <span class="hero-title-year">'27</span>
           </h1>
           <p class="hero-sub">
-            Gumawa ng <strong>PyroMusical New Year Wrapped</strong> — may BPM-synced MOA fireworks, sariling soundtrack, at pangalan nila sa langit!
+            Gumawa ng <strong>2027 New Year Wrapped</strong> — may beat-synced fireworks show, sariling soundtrack, at pangalan nila sa langit!
           </p>
         </header>
 
@@ -162,12 +162,12 @@ export function mountStudioView(
                 </div>
                 <div class="phone-mode-bar" id="stage-mode-tabs">
                   <button type="button" class="stage-tab is-active" data-mode="sky">🎆 Name</button>
-                  <button type="button" class="stage-tab" data-mode="pyro">🎇 PyroShow</button>
+                  <button type="button" class="stage-tab" data-mode="pyro">🎇 Fireworks</button>
                   <button type="button" class="stage-tab" data-mode="hirit">💬 Hirit</button>
                 </div>
               </div>
               <button type="button" class="phone-play-cta" id="btn-top-preview">
-                ▶ PLAY PYROMUSICAL + ${escapeAttr(SONGS[state.song].shortLabel)} 🔊
+                ▶ PLAY SHOW + ${escapeAttr(SONGS[state.song].shortLabel)} 🔊
               </button>
             </div>
           </aside>
@@ -222,7 +222,7 @@ export function mountStudioView(
               <div class="wrapped-card-head">
                 <div class="wrapped-card-title-group">
                   <span class="wrapped-tag wrapped-tag-cobalt">🎵 PART 2</span>
-                  <h2 class="wrapped-heading">PyroMusical Soundtrack &amp; Mensahe</h2>
+                  <h2 class="wrapped-heading">Soundtrack &amp; Mensahe</h2>
                 </div>
                 <button type="button" class="sticker-btn" id="surprise-btn">🎲 Surprise Hirit</button>
               </div>
@@ -326,7 +326,7 @@ export function mountStudioView(
         </div>
 
         <footer class="fiesta-footer">
-          MANIGONG BAGONG TAON 2027 🎆 • PUTUKAN NA! MANILA
+          MANIGONG BAGONG TAON 2027 🎆 • PUTUKAN NA! • made by zneright
         </footer>
       </div>
 
@@ -398,11 +398,11 @@ export function mountStudioView(
 
     const secs = Math.round(cachedTimeline.totalDuration);
     const songDef = SONGS[state.song];
-    durationPill.textContent = `⏱ ~${secs}s • Pure PyroMusical (${songDef.bpm} BPM)`;
+    durationPill.textContent = `⏱ ~${secs}s • Full Fireworks Show (${songDef.bpm} BPM)`;
     topPreviewBtn.textContent =
       state.song === 'none'
-        ? '▶ PLAY PYROMUSICAL (SFX ONLY) 🔊'
-        : `▶ PLAY PYROMUSICAL + ${songDef.shortLabel} 🔊`;
+        ? '▶ PLAY SHOW (SFX ONLY) 🔊'
+        : `▶ PLAY SHOW + ${songDef.shortLabel} 🔊`;
   };
 
   const emitChange = () => {

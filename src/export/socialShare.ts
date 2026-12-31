@@ -9,7 +9,7 @@ export function buildMessengerInviteText(
   const songDef = SONGS[config.song];
   const songLine =
     config.song !== 'none' ? `\n🔊 Turn volume up — may ${songDef.label}!` : '';
-  return `🎆 May nagpadala sa'yo${fromPart}. Hindi ito utang!${songLine}\nBuksan mo 'to para sa 2027 PyroMusical greeting para kay ${config.to}:\n${url}`;
+  return `🎆 May nagpadala sa'yo${fromPart}. Hindi ito utang!${songLine}\nBuksan mo 'to para sa 2027 fireworks greeting para kay ${config.to}:\n${url}`;
 }
 
 /**

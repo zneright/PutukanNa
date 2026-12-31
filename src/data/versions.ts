@@ -291,7 +291,7 @@ export const PALETTES: Record<PaletteId, FireworkPalette> = {
   },
   neon: {
     id: 'neon',
-    label: 'Neon Manila',
+    label: 'Neon Nights',
     swatches: ['#22d3ee', '#e879f9', '#a855f7', '#facc15'],
     burstColors: ['#22d3ee', '#e879f9', '#c084fc', '#38bdf8', '#f43f5e', '#fde047'],
     textColors: ['#67e8f9', '#f0abfc', '#fef08a'],
