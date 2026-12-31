@@ -178,7 +178,6 @@ export function mountPlayerView(
 
   let hasStartedOnce = false;
   let isStarting = false;
-  let awaitingManualMusicTap = false;
   let isAllDataLoaded = totalPreloadItems === 0;
   let destroyed = false;
   let musicReadyFlag = !hasMusic;
@@ -237,26 +236,14 @@ export function mountPlayerView(
             songBtn.textContent = `${songDef.emoji} ${songDef.shortLabel}`;
             songBtn.classList.remove('is-needs-tap');
           }
-          if (awaitingManualMusicTap && mode === 'cover') {
-            awaitingManualMusicTap = false;
-            void launchShowNow(true);
-          }
-        } else if (status === 'needs_tap') {
-          if (songBtn) {
-            songBtn.textContent = `▶ Tap for ${songDef.shortLabel}`;
-            songBtn.classList.add('is-needs-tap');
-          }
         } else if (status === 'failed') {
           musicReadyFlag = true;
           refreshPreloadUI();
           if (songBtn) {
-            songBtn.textContent = '🎵 Concert Synth Active';
+            songBtn.textContent = '🎵 Concert Audio Active';
             songBtn.classList.remove('is-needs-tap');
           }
-          if (awaitingManualMusicTap && mode === 'cover') {
-            awaitingManualMusicTap = false;
-            void launchShowNow(false);
-          } else if (mode === 'playing') {
+          if (mode === 'playing') {
             void audio.start(timeline, { sfxOnly: false });
           }
         }
@@ -423,19 +410,18 @@ export function mountPlayerView(
         tapOpenBtn.textContent = `🔊 Starting ${songDef.shortLabel}...`;
         ticketHint.textContent = '🎵 Syncing music before countdown starts...';
       }
-      const soundConfirmed = await music.waitForAudiblePlayback(4500);
+      const soundConfirmed = await music.waitForAudiblePlayback(4800);
       if (destroyed) return;
 
-      if (!soundConfirmed && mode === 'cover' && !music.hasFailed) {
-        awaitingManualMusicTap = true;
-        isStarting = false;
-        music.setInteractivePrompt(true);
-        tapOpenBtn.disabled = false;
-        tapOpenBtn.classList.remove('is-syncing');
-        tapOpenBtn.textContent = '▶ RETRY MUSIC & START!';
-        ticketHint.textContent =
-          '👆 Tap ▶ on the music box (top-right) — show begins automatically once sound plays!';
-        skipMusicBtn.hidden = false;
+      // Never pop up a visible YouTube video box on mobile — if mobile OS blocks
+      // cross-origin iframe unmute, seamlessly launch with our built-in BPM concert soundtrack!
+      if (!soundConfirmed && !music.hasFailed) {
+        music.setMuted(true);
+        if (songBtn) {
+          songBtn.textContent = '🎵 Concert Audio Active';
+          songBtn.classList.remove('is-needs-tap');
+        }
+        await launchShowNow(false);
         return;
       }
     }
@@ -446,9 +432,7 @@ export function mountPlayerView(
 
   skipMusicBtn.addEventListener('click', (ev) => {
     ev.stopPropagation();
-    awaitingManualMusicTap = false;
     isStarting = false;
-    music?.setInteractivePrompt(false);
     music?.setMuted(true);
     void launchShowNow(false);
   });

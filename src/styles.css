@@ -1691,37 +1691,29 @@ textarea {
   height: 100%;
 }
 
-/* Completely hidden behind the opaque sky canvas so zero YouTube video is visible,
-   while staying in viewport layout (>=200px) so Chrome never throttles audio.
-   Pops to front ONLY if a strict mobile browser requires a manual play tap. */
-.sb19-mini-player {
+/* Audio-only hidden YouTube player — NEVER visible on mobile or desktop!
+   Kept at 200x200 in layout with clip-path + opacity:0 behind the canvas
+   so browser audio decoders stay active without showing any video frame. */
+.sb19-mini-player,
+.sb19-mini-player.is-needs-tap {
   position: fixed;
-  right: 12px;
-  top: 56px;
-  width: 240px;
-  height: 135px;
-  z-index: 0;
-  border-radius: 16px;
+  left: 0;
+  top: 0;
+  width: 200px;
+  height: 200px;
+  z-index: -1;
   overflow: hidden;
   border: 0;
   box-shadow: none;
-  opacity: 0.001;
-  transition: opacity 0.25s ease;
+  opacity: 0;
+  clip-path: inset(50%);
   pointer-events: none;
-}
-
-.sb19-mini-player.is-needs-tap {
-  opacity: 1;
-  z-index: 45;
-  border: 2.5px solid var(--lime);
-  box-shadow: 0 0 0 4px var(--ink), 0 14px 36px rgba(0, 0, 0, 0.72);
-  pointer-events: auto;
 }
 
 .sb19-mini-frame,
 .sb19-mini-iframe {
-  width: 240px;
-  height: 135px;
+  width: 200px;
+  height: 200px;
   border: 0;
   display: block;
 }
