@@ -1,16 +1,11 @@
 import { LiveAudioController } from '../audio/synth';
 import { MusicController } from '../audio/youtubeManager';
-import { buildShareUrl, type GreetingConfig } from '../core/state';
+import type { GreetingConfig } from '../core/state';
 import { SONGS } from '../data/recap';
 import { PALETTES } from '../data/versions';
 import { createInteractiveShellCue } from '../engine/fireworks';
 import { renderCoverFrame, renderShowFrame } from '../engine/renderer';
 import { buildShowTimeline, type FireworkCue } from '../engine/timeline';
-import {
-  copyForInstagram,
-  shareToFacebookLink,
-  shareToMessenger,
-} from '../export/socialShare';
 import { openExportModal } from './exportModal';
 
 export interface PlayerViewOptions {
@@ -131,7 +126,7 @@ export function mountPlayerView(
         </div>
       </div>
 
-      <!-- Grand Finale Interactive Overlay with Messenger, IG & FB Story Share -->
+      <!-- Grand Finale Overlay: Download/Share to IG & FB Story + Create Your Own (no link forwarding) -->
       <div class="finale-overlay" id="finale-overlay" hidden>
         <div class="finale-card">
           ${
@@ -139,19 +134,15 @@ export function mountPlayerView(
               ? `<div class="finale-song-pill">${songDef.emoji} Soundtrack: <strong>${escapeHtml(songDef.label)}</strong></div>`
               : ''
           }
+          <button type="button" class="btn-poster btn-poster-cyan finale-main-btn" id="finale-mp4-btn">
+            📲 Download / Share sa IG &amp; FB Story
+          </button>
           <button type="button" class="btn-poster btn-poster-fire finale-main-btn" id="finale-create-btn">
             ✨ Gawa ka rin ng sa'yo
           </button>
-          <button type="button" class="btn-poster btn-poster-cyan" id="finale-mp4-btn">
-            📲 Share 9:16 Video + Music sa IG / FB Story
+          <button type="button" class="btn-poster btn-poster-dark btn-sm" id="finale-replay-btn">
+            🔁 Ulitin
           </button>
-          <div class="finale-social-row">
-            <button type="button" class="btn-poster btn-poster-dark btn-sm" id="finale-msg-btn">💬 Messenger</button>
-            <button type="button" class="btn-poster btn-poster-dark btn-sm" id="finale-ig-btn">📷 IG Link</button>
-            <button type="button" class="btn-poster btn-poster-dark btn-sm" id="finale-fb-btn">📘 FB</button>
-            <button type="button" class="btn-poster btn-poster-dark btn-sm" id="finale-replay-btn">🔁 Ulitin</button>
-          </div>
-          <p class="finale-toast" id="finale-toast" aria-live="polite"></p>
         </div>
       </div>
     </div>
@@ -174,7 +165,6 @@ export function mountPlayerView(
   const ticketHint = container.querySelector<HTMLElement>('#ticket-hint')!;
   const skipMusicBtn = container.querySelector<HTMLButtonElement>('#tap-skip-music')!;
   const finaleEl = container.querySelector<HTMLElement>('#finale-overlay')!;
-  const finaleToast = container.querySelector<HTMLElement>('#finale-toast')!;
 
   let hasStartedOnce = false;
   let isStarting = false;
@@ -365,13 +355,6 @@ export function mountPlayerView(
     }
   });
 
-  const showToast = (msg: string) => {
-    finaleToast.textContent = msg;
-    setTimeout(() => {
-      if (finaleToast.textContent === msg) finaleToast.textContent = '';
-    }, 3600);
-  };
-
   const launchShowNow = async (useSfxOnly: boolean) => {
     if (destroyed) return;
     skipMusicBtn.hidden = true;
@@ -477,21 +460,6 @@ export function mountPlayerView(
 
   container.querySelector('#finale-replay-btn')?.addEventListener('click', () => {
     void startPlayback();
-  });
-
-  container.querySelector('#finale-msg-btn')?.addEventListener('click', async () => {
-    const msg = await shareToMessenger(config, buildShareUrl(config));
-    showToast(msg);
-  });
-
-  container.querySelector('#finale-ig-btn')?.addEventListener('click', async () => {
-    const msg = await copyForInstagram(config, buildShareUrl(config));
-    showToast(msg);
-  });
-
-  container.querySelector('#finale-fb-btn')?.addEventListener('click', () => {
-    shareToFacebookLink(buildShareUrl(config));
-    showToast('Binubuksan ang Facebook share...');
   });
 
   const frame = (now: number) => {
