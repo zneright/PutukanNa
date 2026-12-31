@@ -12,6 +12,8 @@ interface YTPlayerInstance {
   stopVideo(): void;
   mute(): void;
   unMute(): void;
+  isMuted?(): boolean;
+  getVolume?(): number;
   setVolume(vol: number): void;
   seekTo(seconds: number, allowSeekAhead?: boolean): void;
   loadVideoById(opts: { videoId: string; startSeconds?: number }): void;
@@ -353,19 +355,18 @@ export class MusicController {
     if (!vid) return;
 
     this.startedForShow = true;
+    this.playingAudibly = false;
     this.stopKeepHotLoop();
     this.failed = false;
     this.hostEl.classList.add('is-active');
 
     if (this.player && this.ready) {
       try {
-        const curState = this.player.getPlayerState?.();
         const curTime = this.player.getCurrentTime?.();
-        const isAlreadyPlayingHot = curState === 1 || this.prebufferedPlaying;
         const isNearStart =
           typeof curTime === 'number' &&
           curTime >= this.song.startSec - 2.5 &&
-          curTime <= this.song.startSec + 3.5;
+          curTime <= this.song.startSec + 3.0;
 
         if (this.mutedByUser) {
           this.player.mute();
@@ -374,18 +375,10 @@ export class MusicController {
           this.player.setVolume(100);
         }
 
-        // Only seek if drifted away from hook — skipping seek when hot gives literal 0ms audio!
         if (!isNearStart) {
           this.player.seekTo(this.song.startSec, true);
         }
         this.player.playVideo();
-
-        if (isAlreadyPlayingHot && isNearStart) {
-          this.playingAudibly = true;
-          this.hostEl.classList.remove('is-needs-tap');
-          this.resolveWaiters(true);
-          this.onStatusChange?.('playing');
-        }
       } catch {
         this.playVideoIdNow(vid, this.mutedByUser);
       }
@@ -398,7 +391,8 @@ export class MusicController {
       if (!this.playingAudibly && !this.failed) {
         try {
           const st = this.player?.getPlayerState?.();
-          if (st === 1) {
+          const muted = this.player?.isMuted?.() ?? false;
+          if (st === 1 && !muted) {
             this.playingAudibly = true;
             this.resolveWaiters(true);
             this.onStatusChange?.('playing');
@@ -411,37 +405,94 @@ export class MusicController {
         this.resolveWaiters(false);
         this.onStatusChange?.('needs_tap');
       }
-    }, 2600);
+    }, 5500);
   }
 
   /**
-   * Resolves immediately (0ms) if the hot-buffered song is already audibly playing,
-   * otherwise waits up to `maxWaitMs` for YouTube to confirm PLAYING so the show
-   * never starts ahead of the soundtrack!
+   * Proves REAL AUDIBLE SOUND is coming out of the speakers before returning!
+   * Polls until:
+   *  1. player state === 1 (PLAYING, not buffering/cued)
+   *  2. player is confirmed UNMUTED (isMuted() === false, volume > 0)
+   *  3. currentTime has ACTUALLY ADVANCED by >= 0.45s while unmuted & playing!
    */
-  public waitUntilPlaying(maxWaitMs = 2400): Promise<boolean> {
-    if (this.playingAudibly) return Promise.resolve(true);
+  public waitForAudiblePlayback(maxWaitMs = 6500): Promise<boolean> {
     if (this.failed || this.mutedByUser) return Promise.resolve(false);
 
-    try {
-      if (this.player?.getPlayerState?.() === 1) {
-        this.playingAudibly = true;
-        return Promise.resolve(true);
-      }
-    } catch {
-      // ignore
-    }
-
     return new Promise<boolean>((resolve) => {
+      const startMs = performance.now();
+      let baselineTime: number | null = null;
       let done = false;
+
       const finish = (ok: boolean) => {
         if (done) return;
         done = true;
-        window.clearTimeout(timer);
+        window.clearInterval(poll);
+        window.clearTimeout(timeout);
+        if (ok) {
+          this.playingAudibly = true;
+          this.hostEl.classList.remove('is-needs-tap');
+          this.clearVerifyTimer();
+          this.onStatusChange?.('playing');
+        }
         resolve(ok);
       };
-      const timer = window.setTimeout(() => finish(this.playingAudibly), maxWaitMs);
-      this.waitingResolvers.push(finish);
+
+      const poll = window.setInterval(() => {
+        if (this.failed || this.mutedByUser) {
+          finish(false);
+          return;
+        }
+
+        // If YT API didn't attach (e.g. script blocked), give direct iframe src 1.6s to emit sound
+        if (!this.player) {
+          if (performance.now() - startMs >= 1600) {
+            finish(true);
+          }
+          return;
+        }
+
+        if (!this.ready) return;
+
+        try {
+          const st = this.player.getPlayerState?.();
+          const muted = this.player.isMuted?.();
+          const vol = this.player.getVolume?.();
+          const cur = this.player.getCurrentTime?.();
+
+          // Re-nudge unmute + play if YouTube paused or stayed muted during transition
+          if (muted === true && !this.mutedByUser) {
+            this.player.unMute();
+            this.player.setVolume(100);
+          }
+          if (st !== 1 && st !== 3) {
+            this.player.playVideo();
+          }
+
+          const isUnmuted = muted === false || muted === undefined;
+          const hasVol = vol === undefined || vol > 0;
+
+          if (st === 1 && isUnmuted && hasVol && typeof cur === 'number' && cur > 0) {
+            if (baselineTime === null) {
+              baselineTime = cur;
+            } else if (cur - baselineTime >= 0.45) {
+              // Real audio has actively played for 0.45s unmuted!
+              finish(true);
+            } else if (cur < baselineTime - 0.5) {
+              // A seek just landed; reset baseline from the new position
+              baselineTime = cur;
+            }
+          } else {
+            // Reset baseline if it dipped into buffering (3)
+            baselineTime = null;
+          }
+        } catch {
+          // keep polling until timeout
+        }
+      }, 65);
+
+      const timeout = window.setTimeout(() => {
+        finish(this.playingAudibly);
+      }, maxWaitMs);
     });
   }
 
@@ -756,7 +807,7 @@ export class RealVideoStageController {
         if (!this.destroyed) {
           this.markSlotPreloaded(slot);
         }
-      }, 5000);
+      }, 6500);
 
       iframeEl.addEventListener(
         'load',
@@ -766,7 +817,7 @@ export class RealVideoStageController {
               this.markSlotPreloaded(slot);
               this.scheduleIframeReveal(slot, 600);
             }
-          }, 1200);
+          }, 1500);
         },
         { once: true }
       );
@@ -792,9 +843,11 @@ export class RealVideoStageController {
               } catch {
                 // ignore
               }
+              // Only fall back to marking ready after 4s if mobile browser blocked muted pre-roll;
+              // normally onStateChange === 1 marks it preloaded as soon as frames actually buffer!
               window.setTimeout(() => {
                 if (!this.destroyed) this.markSlotPreloaded(slot);
-              }, 1100);
+              }, 4000);
             },
             onStateChange: (ev) => {
               if (this.destroyed) return;

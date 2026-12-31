@@ -42,10 +42,8 @@ export function mountPlayerView(
   const songDef = SONGS[config.song];
   const hasMusic = Boolean(songDef.primaryYouTubeId);
   const clipCount = timeline.recapSlides.length;
-  const totalPreloadItems = (hasMusic ? 1 : 0) + clipCount;
-
-  // Preload fallback meme posters cleanly for zero-lag transition & offline resilience
-  void preloadMemeImages(timeline.recapSlides.map((s) => s.card.imagePath));
+  const hasPosters = clipCount > 0;
+  const totalPreloadItems = (hasMusic ? 1 : 0) + clipCount + (hasPosters ? 1 : 0);
 
   const clipLinksHtml = timeline.recapSlides
     .slice(0, 10)
@@ -58,18 +56,11 @@ export function mountPlayerView(
     )
     .join('');
 
-  const initialPreloadText =
-    hasMusic && clipCount > 0
-      ? `⏳ Loading song & ${clipCount} clips...`
-      : hasMusic
-        ? `⏳ Loading ${songDef.shortLabel}...`
-        : `⏳ Loading ${clipCount} clips...`;
-
   container.innerHTML = `
     <div class="player-shell" id="player-shell">
       <canvas id="show-canvas" class="show-canvas"></canvas>
 
-      <!-- Full-Preload Dedicated Real Video Stage (mounted in standby so ALL clips pre-buffer before start!) -->
+      <!-- Full-Preload Dedicated TikTok Video Stage (mounted in standby so ALL clips pre-buffer before start!) -->
       <div class="real-video-stage is-standby" id="real-video-stage"></div>
 
       <!-- Minimal HUD: ZERO version/Pamilya/Kilig banners! -->
@@ -96,7 +87,7 @@ export function mountPlayerView(
         </div>
       </div>
 
-      <!-- Tactile Manila Fiesta Golden Ticket Cover with Unified Song + Clips Preload Gate -->
+      <!-- Tactile Manila Fiesta Golden Ticket Cover with Strict Full-Data & Audible-Music Gate -->
       <div class="cover-overlay" id="cover-overlay">
         ${
           isPreview && onBackToStudio
@@ -131,22 +122,31 @@ export function mountPlayerView(
               ? `
             <div class="ticket-preload" id="preload-wrap">
               <div class="ticket-preload-top">
-                <span id="preload-label">${escapeHtml(initialPreloadText)}</span>
+                <span id="preload-label">⏳ Loading all data before playing...</span>
                 <span id="preload-count">0/${totalPreloadItems}</span>
               </div>
               <div class="ticket-preload-track">
-                <div class="ticket-preload-fill" id="preload-fill" style="width: 12%"></div>
+                <div class="ticket-preload-fill" id="preload-fill" style="width: 10%"></div>
+              </div>
+              <div class="ticket-preload-pills">
+                ${hasMusic ? `<span class="preload-pill" id="pill-song">🎵 Song: Buffering...</span>` : ''}
+                ${clipCount > 0 ? `<span class="preload-pill" id="pill-clips">📱 Clips: 0/${clipCount}</span>` : ''}
               </div>
             </div>
           `
               : ''
           }
 
-          <button type="button" class="ticket-open-btn" id="tap-open-btn">
-            ${totalPreloadItems > 0 ? '⏳ PREPARING — TAP ANYTIME!' : '🎆 TAP PARA BUKSAN!'}
+          <button
+            type="button"
+            class="ticket-open-btn ${totalPreloadItems > 0 ? 'is-loading' : ''}"
+            id="tap-open-btn"
+            ${totalPreloadItems > 0 ? 'disabled' : ''}
+          >
+            ${totalPreloadItems > 0 ? '⏳ LOADING SONG & CLIPS...' : '🎆 TAP PARA BUKSAN!'}
           </button>
 
-          <p class="ticket-hint">
+          <p class="ticket-hint" id="ticket-hint">
             🔊 I-on ang sound${hasMusic ? ` • ${songDef.emoji} ${escapeHtml(songDef.label)}` : ''} (~${Math.round(
               timeline.totalDuration
             )}s)
@@ -161,7 +161,7 @@ export function mountPlayerView(
             clipLinksHtml
               ? `
             <div class="finale-memes-wrap">
-              <span class="finale-memes-label">🎬 Watch full 2026 clips:</span>
+              <span class="finale-memes-label">📱 Watch full 2026 TikTok memes:</span>
               <div class="finale-memes-row">${clipLinksHtml}</div>
             </div>
           `
@@ -198,52 +198,87 @@ export function mountPlayerView(
   const preloadLabel = container.querySelector<HTMLElement>('#preload-label');
   const preloadCount = container.querySelector<HTMLElement>('#preload-count');
   const preloadFill = container.querySelector<HTMLElement>('#preload-fill');
+  const pillSong = container.querySelector<HTMLElement>('#pill-song');
+  const pillClips = container.querySelector<HTMLElement>('#pill-clips');
+  const ticketHint = container.querySelector<HTMLElement>('#ticket-hint')!;
   const finaleEl = container.querySelector<HTMLElement>('#finale-overlay')!;
   const finaleToast = container.querySelector<HTMLElement>('#finale-toast')!;
   const videoStageEl = container.querySelector<HTMLElement>('#real-video-stage')!;
 
   let hasStartedOnce = false;
   let isStarting = false;
+  let isAllDataLoaded = totalPreloadItems === 0;
   let destroyed = false;
   let musicReadyFlag = !hasMusic;
+  let postersReadyFlag = !hasPosters;
   let clipReadyCount = 0;
 
   const refreshUnifiedPreloadUI = (forceComplete = false) => {
-    if (!preloadWrap || totalPreloadItems === 0 || isStarting) return;
+    if (destroyed || isStarting) return;
+    if (!preloadWrap || totalPreloadItems === 0) {
+      isAllDataLoaded = true;
+      tapOpenBtn.disabled = false;
+      tapOpenBtn.classList.remove('is-loading');
+      return;
+    }
+
     const readyNow = forceComplete
       ? totalPreloadItems
-      : Math.min(totalPreloadItems, (musicReadyFlag && hasMusic ? 1 : 0) + clipReadyCount);
-    const pct = Math.max(12, Math.min(100, Math.round((readyNow / totalPreloadItems) * 100)));
+      : Math.min(
+          totalPreloadItems,
+          (musicReadyFlag && hasMusic ? 1 : 0) +
+            (postersReadyFlag && hasPosters ? 1 : 0) +
+            clipReadyCount
+        );
+    const pct = Math.max(10, Math.min(100, Math.round((readyNow / totalPreloadItems) * 100)));
 
     if (preloadFill) preloadFill.style.width = `${pct}%`;
     if (preloadCount) preloadCount.textContent = `${readyNow}/${totalPreloadItems}`;
 
+    if (pillSong) {
+      const songDone = forceComplete || musicReadyFlag;
+      pillSong.textContent = songDone ? '🎵 Song: Ready ✓' : '🎵 Song: Buffering...';
+      pillSong.classList.toggle('is-done', songDone);
+    }
+    if (pillClips) {
+      const clipsDone = forceComplete ? clipCount : clipReadyCount;
+      pillClips.textContent =
+        clipsDone >= clipCount
+          ? `📱 Clips: ${clipCount}/${clipCount} ✓`
+          : `📱 Clips: ${clipsDone}/${clipCount}`;
+      pillClips.classList.toggle('is-done', clipsDone >= clipCount);
+    }
+
     if (readyNow >= totalPreloadItems) {
+      isAllDataLoaded = true;
       preloadWrap.classList.add('is-ready');
       if (preloadLabel) {
-        preloadLabel.textContent =
-          hasMusic && clipCount > 0
-            ? '✅ SONG & ALL CLIPS READY!'
-            : hasMusic
-              ? '✅ SONG READY!'
-              : '✅ ALL CLIPS READY!';
+        preloadLabel.textContent = '✅ ALL DATA LOADED — READY TO PLAY!';
       }
+      tapOpenBtn.disabled = false;
+      tapOpenBtn.classList.remove('is-loading');
       tapOpenBtn.textContent = '🎆 ALL READY — TAP PARA BUKSAN!';
-    } else if (preloadLabel) {
-      if (hasMusic && !musicReadyFlag) {
-        preloadLabel.textContent = `⏳ Buffering song & clips (${readyNow}/${totalPreloadItems})...`;
-      } else {
-        preloadLabel.textContent = `⏳ Song ready! Loading clips (${readyNow}/${totalPreloadItems})...`;
+    } else {
+      if (preloadLabel) {
+        preloadLabel.textContent = `⏳ Loading all data (${readyNow}/${totalPreloadItems})...`;
       }
+      tapOpenBtn.textContent = `⏳ LOADING (${pct}%)...`;
     }
   };
 
-  // Max 7.5s grace timeout so slow mobile connections never stall the cover screen
+  if (hasPosters) {
+    void preloadMemeImages(timeline.recapSlides.map((s) => s.card.imagePath)).then(() => {
+      postersReadyFlag = true;
+      refreshUnifiedPreloadUI();
+    });
+  }
+
+  // Safety cap (9.5s) so even slow mobile data never locks the user out permanently
   const preloadGraceTimer =
     totalPreloadItems > 0
       ? window.setTimeout(() => {
           refreshUnifiedPreloadUI(true);
-        }, 7500)
+        }, 9500)
       : null;
 
   const music = hasMusic
@@ -338,6 +373,7 @@ export function mountPlayerView(
 
   const startPlayback = async () => {
     if (isStarting || destroyed) return;
+    if (!isAllDataLoaded && mode === 'cover') return;
     isStarting = true;
 
     // 1. Unlock Web Audio, YouTube Music & Video Clips SYNCHRONOUSLY inside tap gesture!
@@ -354,18 +390,21 @@ export function mountPlayerView(
     }
     hasStartedOnce = true;
 
-    // 2. Sync-Lock: if song wasn't hot yet, wait up to 2.4s until YouTube confirms PLAYING
-    //    so countdown + fireworks launch on the EXACT millisecond the music starts (0ms if hot!).
-    if (music && !music.isPlaying && !music.hasFailed && !audio.isMuted) {
+    // 2. SOUND-FIRST GATE: Wait until YouTube confirms UNMUTED + PLAYING + 0.45s of real audio
+    //    has actually come out of the speakers BEFORE starting the 5-4-3-2-1 countdown!
+    if (music && !music.hasFailed && !audio.isMuted) {
       if (mode === 'cover') {
-        tapOpenBtn.textContent = `🎵 Starting ${songDef.shortLabel}...`;
+        tapOpenBtn.disabled = true;
+        tapOpenBtn.classList.add('is-syncing');
+        tapOpenBtn.textContent = `🔊 Starting ${songDef.shortLabel}...`;
+        ticketHint.textContent = '🎵 Waiting for sound to start before countdown...';
       }
-      await music.waitUntilPlaying(2400);
+      await music.waitForAudiblePlayback(6500);
     }
 
     if (destroyed) return;
 
-    // 3. Launch show & SFX on the exact beat the music begins!
+    // 3. Sound is ALREADY playing! Now launch countdown, fireworks & SFX right on the beat!
     const useSfxOnly = Boolean(music && !music.hasFailed);
     await audio.start(timeline, { sfxOnly: useSfxOnly });
     if (destroyed) return;
@@ -388,6 +427,7 @@ export function mountPlayerView(
     if (ev.target instanceof HTMLElement && ev.target.closest('#cover-back-btn')) {
       return;
     }
+    if (!isAllDataLoaded) return;
     if (ev.target !== tapOpenBtn) {
       void startPlayback();
     }

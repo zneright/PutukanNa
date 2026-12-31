@@ -1460,7 +1460,7 @@ textarea {
   overflow: hidden;
   border: 1.5px solid rgba(255, 212, 38, 0.4);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
-  opacity: 0.015;
+  opacity: 0.06;
   transition: opacity 0.25s ease;
   pointer-events: none;
 }
@@ -2135,6 +2135,28 @@ textarea {
   transition: width 0.25s ease;
 }
 
+.ticket-preload-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.preload-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(13, 12, 24, 0.1);
+  color: #4b4860;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.preload-pill.is-done {
+  background: rgba(22, 163, 74, 0.18);
+  color: #15803d;
+}
+
 .ticket-open-btn {
   width: 100%;
   min-height: 54px;
@@ -2149,6 +2171,20 @@ textarea {
   box-shadow: 4px 4px 0 var(--ink);
   cursor: pointer;
   animation: pulseTicket 1.9s infinite ease-in-out;
+}
+
+.ticket-open-btn.is-loading {
+  background: #d9d3c2;
+  color: #5b5773;
+  box-shadow: 2px 2px 0 rgba(13, 12, 24, 0.35);
+  cursor: wait;
+  animation: none;
+}
+
+.ticket-open-btn.is-syncing {
+  background: linear-gradient(135deg, #00f2ea 0%, #38bdf8 100%);
+  color: var(--ink);
+  cursor: wait;
 }
 
 @keyframes pulseTicket {
