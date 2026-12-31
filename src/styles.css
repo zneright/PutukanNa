@@ -1438,7 +1438,8 @@ textarea {
   height: 100%;
 }
 
-/* Real >=200px visible corner mini-player so Chrome & YouTube NEVER throttle SB19 audio! */
+/* Real >=200px visible corner mini-player so Chrome & YouTube NEVER throttle audio,
+   nearly invisible during normal playback & popping clear ONLY if mobile browser needs tap! */
 .sb19-mini-player {
   position: fixed;
   right: 12px;
@@ -1450,17 +1451,16 @@ textarea {
   overflow: hidden;
   border: 1.5px solid rgba(255, 212, 38, 0.4);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
-  opacity: 0.14;
+  opacity: 0.015;
   transition: opacity 0.25s ease;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
-.sb19-mini-player:hover,
-.sb19-mini-player:focus-within,
 .sb19-mini-player.is-needs-tap {
-  opacity: 0.96;
+  opacity: 0.98;
   z-index: 26;
   border-color: var(--gold);
+  pointer-events: auto;
 }
 
 .sb19-mini-frame,

@@ -517,23 +517,49 @@ export class LiveAudioController {
   private ctx: AudioContext | null = null;
   private outGain: GainNode | null = null;
   private muted = false;
+  private hasScheduled = false;
 
   public get isMuted(): boolean {
     return this.muted;
   }
 
-  public async start(
-    timeline: ShowTimeline,
-    options: ScheduleAudioOptions = {}
-  ): Promise<void> {
-    this.stop();
+  /**
+   * Call SYNCHRONOUSLY inside a click/tap gesture so Safari & mobile WebViews
+   * unlock Web Audio even if we wait briefly for YouTube music to confirm PLAYING.
+   */
+  public unlockFromTap(): void {
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext })
         .webkitAudioContext;
     if (!AudioCtx) return;
 
-    const ctx = new AudioCtx();
+    if (!this.ctx || this.hasScheduled) {
+      this.stop();
+      this.ctx = new AudioCtx();
+      this.hasScheduled = false;
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+  }
+
+  public async start(
+    timeline: ShowTimeline,
+    options: ScheduleAudioOptions = {}
+  ): Promise<void> {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+
+    if (!this.ctx || this.hasScheduled) {
+      this.stop();
+      this.ctx = new AudioCtx();
+    }
+
+    const ctx = this.ctx;
     if (ctx.state === 'suspended') {
       await ctx.resume();
     }
@@ -542,10 +568,10 @@ export class LiveAudioController {
     outGain.gain.value = this.muted ? 0 : 1;
     outGain.connect(ctx.destination);
 
-    this.ctx = ctx;
     this.outGain = outGain;
+    this.hasScheduled = true;
 
-    scheduleShowAudio(ctx, timeline, outGain, ctx.currentTime + 0.04, options);
+    scheduleShowAudio(ctx, timeline, outGain, ctx.currentTime + 0.02, options);
   }
 
   public setMuted(mute: boolean): void {
@@ -569,6 +595,7 @@ export class LiveAudioController {
       }
       this.ctx = null;
       this.outGain = null;
+      this.hasScheduled = false;
     }
   }
 }

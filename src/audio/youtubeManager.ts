@@ -17,6 +17,7 @@ interface YTPlayerInstance {
   loadVideoById(opts: { videoId: string; startSeconds?: number }): void;
   cueVideoById(opts: { videoId: string; startSeconds?: number }): void;
   getPlayerState?(): number;
+  getCurrentTime?(): number;
   destroy(): void;
 }
 
@@ -123,12 +124,22 @@ function buildYouTubeEmbedSrc(
   return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
 }
 
-export type MusicStatus = 'idle' | 'ready' | 'playing' | 'needs_tap' | 'failed';
+export type MusicStatus =
+  | 'idle'
+  | 'preloaded'
+  | 'playing'
+  | 'needs_tap'
+  | 'failed';
 
 /**
- * Plays ANY of the 8 selectable YouTube soundtracks (SB19 Memories, Shooting for the Stars,
- * MAPA, ULTI AGAD, Hev Abi, O Side Mafia, Budots 2026, Cup of Joe) cleanly inside
- * Chrome, Safari & Meta WebViews via a real >=200×112 visible mini-player iframe.
+ * Zero-Lag Hot-Buffered YouTube Soundtrack Controller!
+ *
+ * - On Cover mount, autoplays the chosen soundtrack MUTED at `song.startSec` so Chrome/Safari
+ *   downloads & decodes the real audio stream into RAM BEFORE the user taps!
+ * - Keeps the stream gently looped within a 2.5s window at `song.startSec` while on the cover
+ *   so tapping "TAP PARA BUKSAN!" simply calls `unMute()` for literal 0ms audio start!
+ * - Provides `waitUntilPlaying(maxMs)` so if the user taps early before preload finishes,
+ *   the show sync-locks and begins the exact millisecond the music actually starts!
  */
 export class MusicController {
   private song: SongDefinition;
@@ -136,12 +147,17 @@ export class MusicController {
   private iframeEl: HTMLIFrameElement;
   private player: YTPlayerInstance | null = null;
   private ready = false;
-  private playing = false;
+  private prebufferedPlaying = false;
+  private startedForShow = false;
+  private playingAudibly = false;
   private failed = false;
-  private muted = false;
+  private mutedByUser = false;
   private usedFallback = false;
   private startedViaSrc = false;
   private verifyTimer: number | null = null;
+  private keepHotTimer: number | null = null;
+  private preloadFallbackTimer: number | null = null;
+  private waitingResolvers: Array<(ok: boolean) => void> = [];
   private onStatusChange?: (status: MusicStatus) => void;
 
   constructor(
@@ -170,12 +186,12 @@ export class MusicController {
     this.iframeEl = host.querySelector<HTMLIFrameElement>('.sb19-mini-iframe')!;
   }
 
-  public get isReady(): boolean {
-    return this.ready;
+  public get isPreloaded(): boolean {
+    return this.prebufferedPlaying || this.ready;
   }
 
   public get isPlaying(): boolean {
-    return this.playing;
+    return this.playingAudibly;
   }
 
   public get hasFailed(): boolean {
@@ -189,6 +205,34 @@ export class MusicController {
     return this.song.primaryYouTubeId;
   }
 
+  private resolveWaiters(ok: boolean): void {
+    if (this.waitingResolvers.length === 0) return;
+    const list = this.waitingResolvers.splice(0, this.waitingResolvers.length);
+    for (const fn of list) fn(ok);
+  }
+
+  private startKeepHotLoop(): void {
+    this.stopKeepHotLoop();
+    this.keepHotTimer = window.setInterval(() => {
+      if (this.startedForShow || !this.player || !this.ready) return;
+      try {
+        const cur = this.player.getCurrentTime?.();
+        if (typeof cur === 'number' && cur > this.song.startSec + 2.0) {
+          this.player.seekTo(this.song.startSec, true);
+        }
+      } catch {
+        // ignore
+      }
+    }, 700);
+  }
+
+  private stopKeepHotLoop(): void {
+    if (this.keepHotTimer !== null) {
+      window.clearInterval(this.keepHotTimer);
+      this.keepHotTimer = null;
+    }
+  }
+
   public async preload(): Promise<void> {
     const vid = this.song.primaryYouTubeId;
     if (!vid) {
@@ -196,11 +240,21 @@ export class MusicController {
       this.onStatusChange?.('failed');
       return;
     }
+
+    // Autoplay MUTED immediately on Cover screen so YouTube buffers audio into RAM!
     this.iframeEl.src = buildYouTubeEmbedSrc(vid, {
-      autoplay: false,
-      mute: false,
+      autoplay: true,
+      mute: true,
       start: this.song.startSec,
     });
+
+    // Safety fallback if network is slow
+    this.preloadFallbackTimer = window.setTimeout(() => {
+      if (!this.prebufferedPlaying && !this.failed) {
+        this.onStatusChange?.('preloaded');
+      }
+    }, 5200);
+
     await this.attachYTPlayer();
   }
 
@@ -213,11 +267,16 @@ export class MusicController {
         events: {
           onReady: (ev) => {
             this.ready = true;
-            this.onStatusChange?.('ready');
             try {
-              ev.target.setVolume(90);
-              if (this.startedViaSrc && !this.muted) {
-                ev.target.unMute();
+              ev.target.setVolume(100);
+              if (!this.startedForShow) {
+                // Keep silently playing at chorus so audio buffer stays 100% hot in RAM!
+                ev.target.mute();
+                ev.target.playVideo();
+                this.startKeepHotLoop();
+              } else {
+                if (this.mutedByUser) ev.target.mute();
+                else ev.target.unMute();
                 ev.target.playVideo();
               }
             } catch {
@@ -226,21 +285,40 @@ export class MusicController {
           },
           onStateChange: (ev) => {
             if (ev.data === 1) {
-              this.playing = true;
-              this.failed = false;
-              this.hostEl.classList.remove('is-needs-tap');
-              this.clearVerifyTimer();
-              this.onStatusChange?.('playing');
+              // 1 === PLAYING!
+              if (!this.startedForShow) {
+                if (!this.prebufferedPlaying) {
+                  this.prebufferedPlaying = true;
+                  if (this.preloadFallbackTimer !== null) {
+                    window.clearTimeout(this.preloadFallbackTimer);
+                    this.preloadFallbackTimer = null;
+                  }
+                  this.onStatusChange?.('preloaded');
+                }
+              } else {
+                this.playingAudibly = true;
+                this.failed = false;
+                this.hostEl.classList.remove('is-needs-tap');
+                this.clearVerifyTimer();
+                this.resolveWaiters(true);
+                this.onStatusChange?.('playing');
+              }
             }
           },
           onError: () => {
             if (!this.usedFallback && this.song.fallbackYouTubeId) {
               this.usedFallback = true;
-              this.playVideoIdNow(this.song.fallbackYouTubeId);
+              this.prebufferedPlaying = false;
+              this.playVideoIdNow(
+                this.song.fallbackYouTubeId,
+                !this.startedForShow || this.mutedByUser
+              );
               return;
             }
             this.failed = true;
             this.clearVerifyTimer();
+            this.stopKeepHotLoop();
+            this.resolveWaiters(false);
             this.onStatusChange?.('failed');
           },
         },
@@ -250,11 +328,11 @@ export class MusicController {
     }
   }
 
-  private playVideoIdNow(videoId: string): void {
+  private playVideoIdNow(videoId: string, mute: boolean): void {
     this.startedViaSrc = true;
     this.iframeEl.src = buildYouTubeEmbedSrc(videoId, {
       autoplay: true,
-      mute: this.muted,
+      mute,
       start: this.song.startSec,
     });
   }
@@ -266,37 +344,63 @@ export class MusicController {
     }
   }
 
+  /**
+   * Call SYNCHRONOUSLY inside the Tap-to-Open click handler!
+   * When pre-buffered on the Cover screen, simply unmutes the hot stream for 0ms start!
+   */
   public startFromTap(): void {
     const vid = this.getActiveVideoId();
     if (!vid) return;
 
-    this.playing = false;
+    this.startedForShow = true;
+    this.stopKeepHotLoop();
     this.failed = false;
     this.hostEl.classList.add('is-active');
 
     if (this.player && this.ready) {
       try {
-        if (this.muted) {
+        const curState = this.player.getPlayerState?.();
+        const curTime = this.player.getCurrentTime?.();
+        const isAlreadyPlayingHot = curState === 1 || this.prebufferedPlaying;
+        const isNearStart =
+          typeof curTime === 'number' &&
+          curTime >= this.song.startSec - 2.5 &&
+          curTime <= this.song.startSec + 3.5;
+
+        if (this.mutedByUser) {
           this.player.mute();
         } else {
           this.player.unMute();
-          this.player.setVolume(90);
+          this.player.setVolume(100);
+        }
+
+        // Only seek if drifted away from hook — skipping seek when hot gives literal 0ms audio!
+        if (!isNearStart) {
+          this.player.seekTo(this.song.startSec, true);
         }
         this.player.playVideo();
+
+        if (isAlreadyPlayingHot && isNearStart) {
+          this.playingAudibly = true;
+          this.hostEl.classList.remove('is-needs-tap');
+          this.resolveWaiters(true);
+          this.onStatusChange?.('playing');
+        }
       } catch {
-        this.playVideoIdNow(vid);
+        this.playVideoIdNow(vid, this.mutedByUser);
       }
-    } else {
-      this.playVideoIdNow(vid);
+    } else if (!this.player) {
+      this.playVideoIdNow(vid, this.mutedByUser);
     }
 
     this.clearVerifyTimer();
     this.verifyTimer = window.setTimeout(() => {
-      if (!this.playing && !this.failed) {
+      if (!this.playingAudibly && !this.failed) {
         try {
           const st = this.player?.getPlayerState?.();
           if (st === 1) {
-            this.playing = true;
+            this.playingAudibly = true;
+            this.resolveWaiters(true);
             this.onStatusChange?.('playing');
             return;
           }
@@ -304,18 +408,54 @@ export class MusicController {
           // ignore
         }
         this.hostEl.classList.add('is-needs-tap');
+        this.resolveWaiters(false);
         this.onStatusChange?.('needs_tap');
       }
     }, 2600);
   }
 
+  /**
+   * Resolves immediately (0ms) if the hot-buffered song is already audibly playing,
+   * otherwise waits up to `maxWaitMs` for YouTube to confirm PLAYING so the show
+   * never starts ahead of the soundtrack!
+   */
+  public waitUntilPlaying(maxWaitMs = 2400): Promise<boolean> {
+    if (this.playingAudibly) return Promise.resolve(true);
+    if (this.failed || this.mutedByUser) return Promise.resolve(false);
+
+    try {
+      if (this.player?.getPlayerState?.() === 1) {
+        this.playingAudibly = true;
+        return Promise.resolve(true);
+      }
+    } catch {
+      // ignore
+    }
+
+    return new Promise<boolean>((resolve) => {
+      let done = false;
+      const finish = (ok: boolean) => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        resolve(ok);
+      };
+      const timer = window.setTimeout(() => finish(this.playingAudibly), maxWaitMs);
+      this.waitingResolvers.push(finish);
+    });
+  }
+
   public restartFromTap(): void {
+    this.startedForShow = true;
+    this.playingAudibly = false;
+    this.stopKeepHotLoop();
+
     if (this.player && this.ready) {
       try {
         this.player.seekTo(this.song.startSec, true);
-        if (!this.muted) {
+        if (!this.mutedByUser) {
           this.player.unMute();
-          this.player.setVolume(90);
+          this.player.setVolume(100);
         }
         this.player.playVideo();
         return;
@@ -327,14 +467,14 @@ export class MusicController {
   }
 
   public setMuted(mute: boolean): void {
-    this.muted = mute;
+    this.mutedByUser = mute;
     if (this.player && this.ready) {
       try {
         if (mute) {
           this.player.mute();
         } else {
           this.player.unMute();
-          this.player.setVolume(90);
+          this.player.setVolume(100);
           this.player.playVideo();
         }
         return;
@@ -344,12 +484,18 @@ export class MusicController {
     }
     const vid = this.getActiveVideoId();
     if (this.startedViaSrc && vid) {
-      this.playVideoIdNow(vid);
+      this.playVideoIdNow(vid, mute);
     }
   }
 
   public destroy(): void {
     this.clearVerifyTimer();
+    this.stopKeepHotLoop();
+    if (this.preloadFallbackTimer !== null) {
+      window.clearTimeout(this.preloadFallbackTimer);
+      this.preloadFallbackTimer = null;
+    }
+    this.resolveWaiters(false);
     if (this.player) {
       try {
         this.player.destroy();
@@ -384,14 +530,12 @@ interface DedicatedClipSlot {
 /**
  * Full-Preload, Zero-Pause-Button Real Video Stage!
  *
- * - Mounts a dedicated muted slot for EVERY selected clip (up to 10) BEFORE playback starts
- *   so there is zero mid-show recycling lag!
- * - Reports live preload progress to the Cover Ticket (`onPreloadProgress`).
- * - Uses a Play-Ready Curtain: crisp zoomed HD poster underlay stays on top while the iframe
- *   remains at `opacity: 0; pointer-events: none` until `onStateChange === 1 (PLAYING) + 350ms`,
- *   eliminating YouTube's Play/Pause icon & spinner completely!
- * - Re-seeks each upcoming clip cleanly to its exact best-shot timestamp (`youtubeStartSec`)
- *   2.2 seconds BEFORE its slide enters the screen.
+ * - Mounts a dedicated muted slot for EVERY selected clip (up to 10) BEFORE playback starts.
+ * - Uses a Play-Ready Curtain (`opacity: 0; pointer-events: none` until `PLAYING + 350ms`)
+ *   so YouTube's Play/Pause icon and spinner NEVER appear.
+ * - Pre-seeks each upcoming clip `2.2s` before its cut to `Math.max(0, startSec - 2.0)` so
+ *   by the exact moment the clip enters the screen, the curtain is ALREADY open AND the frame
+ *   lands right on the exact `youtubeStartSec` best shot!
  */
 export class RealVideoStageController {
   private stageEl: HTMLElement;
@@ -518,7 +662,6 @@ export class RealVideoStageController {
       const slotEl = document.createElement('div');
       slotEl.className = 'real-video-slot real-video-yt';
 
-      // Play-Ready Curtain Underlay: always shows crisp zoomed HD poster immediately!
       const posterEl = document.createElement('img');
       posterEl.className = 'rv-poster';
       posterEl.src = getCardThumbnailUrl(slide.card);
@@ -526,6 +669,7 @@ export class RealVideoStageController {
       posterEl.decoding = 'async';
       slotEl.appendChild(posterEl);
 
+      const preStart = Math.max(0, (slide.card.youtubeStartSec ?? 6) - 2);
       const iframeEl = document.createElement('iframe');
       iframeEl.className = 'real-video-yt-mount';
       iframeEl.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
@@ -534,7 +678,7 @@ export class RealVideoStageController {
       iframeEl.src = buildYouTubeEmbedSrc(slide.card.youtubeVideoId!, {
         autoplay: true,
         mute: true,
-        start: slide.card.youtubeStartSec ?? 6,
+        start: preStart,
       });
       slotEl.appendChild(iframeEl);
       this.stageEl.insertBefore(slotEl, this.chromeEl);
@@ -551,17 +695,15 @@ export class RealVideoStageController {
         fallbackReadyTimer: null,
       };
 
-      // Safety fallback: never let a single slow/blocked clip hang the Cover preload bar!
       slot.fallbackReadyTimer = window.setTimeout(() => {
         if (!this.destroyed) {
           this.markSlotPreloaded(slot);
         }
-      }, 4500);
+      }, 5000);
 
       iframeEl.addEventListener(
         'load',
         () => {
-          // If YT IFrame API failed to load, still allow smooth reveal after load settles
           window.setTimeout(() => {
             if (!this.destroyed && !slot.player) {
               this.markSlotPreloaded(slot);
@@ -593,25 +735,21 @@ export class RealVideoStageController {
               } catch {
                 // ignore
               }
-              // Even if autoplay is paused until user tap, player is initialized & buffered
               window.setTimeout(() => {
                 if (!this.destroyed) this.markSlotPreloaded(slot);
-              }, 900);
+              }, 1100);
             },
             onStateChange: (ev) => {
               if (this.destroyed) return;
-              // 1 === PLAYING: reveal smoothly 350ms later so YouTube's play/pause icon is 100% gone!
               if (ev.data === 1) {
                 this.markSlotPreloaded(slot);
                 this.scheduleIframeReveal(slot, 350);
               } else {
-                // Buffering, paused, cued or ended -> keep crisp HD poster curtain over iframe!
                 this.hideIframeBehindCurtain(slot);
               }
             },
             onError: () => {
               if (this.destroyed) return;
-              // Keep poster curtain permanently visible on error — zero YouTube error box!
               this.hideIframeBehindCurtain(slot);
               this.markSlotPreloaded(slot);
             },
@@ -666,8 +804,9 @@ export class RealVideoStageController {
   }
 
   /**
-   * 2.2 seconds before each clip enters the screen, silently re-seek it to its
-   * exact best-shot timestamp (`youtubeStartSec`) while it is still hidden!
+   * 2.2s BEFORE each clip enters the screen, silently pre-seek it to `startSec - 2.0`
+   * so it finishes buffering, clears the 350ms Play-Ready Curtain, and lands RIGHT on
+   * its exact `youtubeStartSec` best shot the millisecond the cut switches!
    */
   private preSeekUpcomingClips(t: number): void {
     for (const slot of this.ytSlots) {
@@ -675,9 +814,13 @@ export class RealVideoStageController {
       const timeUntilStart = slot.slide.start - t;
       if (timeUntilStart <= 2.2 && timeUntilStart > -0.2) {
         slot.cuedForShow = true;
+        const targetStart = Math.max(
+          0,
+          (slot.slide.card.youtubeStartSec ?? 6) - Math.max(0, timeUntilStart - 0.2)
+        );
         try {
           slot.player.mute();
-          slot.player.seekTo(slot.slide.card.youtubeStartSec ?? 6, true);
+          slot.player.seekTo(targetStart, true);
           slot.player.playVideo();
         } catch {
           // ignore
@@ -833,7 +976,6 @@ export class StudioClipPreviewPlayer {
 
     if (this.player && this.ready && this.posterEl && this.captionEl && this.iframeEl) {
       try {
-        // Pull curtain closed immediately so zero pause/spinner shows during switch!
         this.hideIframeBehindCurtain();
         this.posterEl.src = posterSrc;
         this.captionEl.innerHTML = `<strong>${escapeHtml(card.title)}</strong><span>${escapeHtml(card.punchline)}</span>`;
