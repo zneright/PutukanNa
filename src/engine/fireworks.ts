@@ -229,14 +229,21 @@ function drawSparkSegment(
   headR: number,
   whiteHot: boolean
 ) {
-  const trailGrad = ctx.createLinearGradient(tx, ty, px, py);
-  trailGrad.addColorStop(0, rgba(col, 0));
-  trailGrad.addColorStop(1, rgba(col, alpha * 0.94));
-  ctx.strokeStyle = trailGrad;
-  ctx.lineWidth = lineWidth;
+  // Two-tone tapered tail (no per-spark gradient allocation = far smoother on phones;
+  // the long-exposure trail buffer supplies the soft fade).
+  const mx = (tx + px) * 0.5;
+  const my = (ty + py) * 0.5;
   ctx.lineCap = 'round';
+  ctx.lineWidth = lineWidth * 0.8;
+  ctx.strokeStyle = rgba(col, alpha * 0.28);
   ctx.beginPath();
   ctx.moveTo(tx, ty);
+  ctx.lineTo(mx, my);
+  ctx.stroke();
+  ctx.lineWidth = lineWidth;
+  ctx.strokeStyle = rgba(col, alpha * 0.88);
+  ctx.beginPath();
+  ctx.moveTo(mx, my);
   ctx.lineTo(px, py);
   ctx.stroke();
 

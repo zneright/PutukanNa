@@ -626,7 +626,7 @@ function renderManilaBayWaterMirror(
     mirrorCanvas.height > 0 &&
     typeof ctx.drawImage === 'function'
   ) {
-    const slices = 14;
+    const slices = 10;
     const srcSkyH = mirrorCanvas.height * MANILA_BAY_WATER_RATIO;
     ctx.save();
     ctx.beginPath();

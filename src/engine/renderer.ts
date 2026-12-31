@@ -57,7 +57,17 @@ function getOrCreateTrailBuffer(
     return null;
   }
 
-  const scale = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+  // Match the target canvas resolution (supports adaptive quality scaling in the player)
+  const targetCanvas = (targetCtx as CanvasRenderingContext2D & { canvas?: HTMLCanvasElement })
+    .canvas;
+  const fallbackScale = Math.min(
+    2,
+    typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+  );
+  const scale =
+    targetCanvas && targetCanvas.width > 0 && width > 0
+      ? Math.max(0.5, Math.min(2, targetCanvas.width / width))
+      : fallbackScale;
   const pixelW = Math.max(1, Math.round(width * scale));
   const pixelH = Math.max(1, Math.round(height * scale));
 
@@ -103,12 +113,16 @@ function getOrCreateTrailBuffer(
   if (mustReset) {
     buf.ctx.clearRect(0, 0, width, height);
   } else {
-    // Silky long-exposure persistence fade (keeps sky crisp & dark!)
-    buf.ctx.save();
-    buf.ctx.globalCompositeOperation = 'destination-out';
-    buf.ctx.fillStyle = 'rgba(0, 0, 0, 0.21)';
-    buf.ctx.fillRect(0, 0, width, height);
-    buf.ctx.restore();
+    // Frame-rate independent long-exposure fade: identical trail length at 30, 60 or 120 Hz
+    const frameDt = Math.max(0, t - buf.lastT);
+    const fade = Math.min(0.9, 1 - Math.pow(1 - 0.21, frameDt * 60));
+    if (fade > 0.002) {
+      buf.ctx.save();
+      buf.ctx.globalCompositeOperation = 'destination-out';
+      buf.ctx.fillStyle = `rgba(0, 0, 0, ${fade.toFixed(3)})`;
+      buf.ctx.fillRect(0, 0, width, height);
+      buf.ctx.restore();
+    }
   }
 
   buf.lastT = t;

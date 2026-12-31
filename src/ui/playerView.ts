@@ -278,13 +278,79 @@ export function mountPlayerView(
   let width = window.innerWidth;
   let height = window.innerHeight;
 
+  // Adaptive render quality: starts crisp, automatically steps down resolution
+  // if the phone can't hold a smooth frame rate during heavy finales.
+  const isMobileUA = /Android|iPhone|iPad|iPod|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
+  let renderScale = Math.min(window.devicePixelRatio || 1, isMobileUA ? 1.6 : 2);
+  let frameEma = 16.7;
+  let lastFrameMs = 0;
+  let slowFrames = 0;
+
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = renderScale;
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.max(1, Math.floor(width * dpr));
     canvas.height = Math.max(1, Math.floor(height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+
+  const trackFramePerformance = (now: number) => {
+    if (lastFrameMs > 0) {
+      const delta = now - lastFrameMs;
+      // Ignore background-tab pauses
+      if (delta > 0 && delta < 120) {
+        frameEma = frameEma * 0.92 + delta * 0.08;
+        if (frameEma > 25 && renderScale > 1) {
+          slowFrames++;
+          if (slowFrames > 45) {
+            renderScale = Math.max(1, renderScale - 0.3);
+            slowFrames = 0;
+            frameEma = 16.7;
+            resize();
+          }
+        } else {
+          slowFrames = Math.max(0, slowFrames - 1);
+        }
+      }
+    }
+    lastFrameMs = now;
+  };
+
+  // Beat-synced haptic pulses (Android) on countdown, midnight, name reveal & championship shells
+  const hapticCues: Array<{ time: number; pattern: number | number[] }> = [];
+  for (const beat of timeline.countdownBeats) {
+    hapticCues.push({ time: beat.time, pattern: 16 });
+  }
+  hapticCues.push({ time: timeline.midnightTime, pattern: [70, 40, 110] });
+  for (const tfw of timeline.textFireworks) {
+    hapticCues.push({ time: tfw.burstTime, pattern: [40, 30, 60] });
+  }
+  for (const fw of timeline.fireworks) {
+    if (fw.style === 'tripleCrown' || fw.scale >= 1.45) {
+      hapticCues.push({ time: fw.burstTime, pattern: 35 });
+    }
+  }
+  hapticCues.sort((a, b) => a.time - b.time);
+  const spacedHaptics = hapticCues.filter(
+    (cue, i, arr) => i === 0 || cue.time - arr[i - 1].time >= 0.16
+  );
+  let nextHapticIdx = 0;
+  const canVibrate = typeof navigator.vibrate === 'function';
+
+  const runHaptics = (t: number) => {
+    if (!canVibrate) return;
+    while (nextHapticIdx < spacedHaptics.length && spacedHaptics[nextHapticIdx].time <= t) {
+      const cue = spacedHaptics[nextHapticIdx];
+      if (t - cue.time < 0.25 && !audio.isMuted) {
+        try {
+          navigator.vibrate(cue.pattern);
+        } catch {
+          // ignore
+        }
+      }
+      nextHapticIdx++;
+    }
   };
 
   resize();
@@ -333,6 +399,7 @@ export function mountPlayerView(
     finaleEl.classList.remove('is-visible');
     hudEl.hidden = false;
     startPerfMs = performance.now();
+    nextHapticIdx = 0;
     isStarting = false;
   };
 
@@ -444,6 +511,7 @@ export function mountPlayerView(
   });
 
   const frame = (now: number) => {
+    trackFramePerformance(now);
     if (mode === 'cover') {
       const ambientT = (now - coverStartMs) / 1000;
       renderCoverFrame(ctx, width, height, config, timeline, ambientT);
@@ -453,6 +521,7 @@ export function mountPlayerView(
         interactiveBursts = interactiveBursts.filter((fw) => t - fw.burstTime < 3.4);
       }
       renderShowFrame(ctx, width, height, config, timeline, t, interactiveBursts);
+      runHaptics(t);
 
       const pct = Math.min(100, (t / timeline.totalDuration) * 100);
       hudFill.style.width = `${pct.toFixed(2)}%`;
@@ -476,6 +545,8 @@ export function mountPlayerView(
         hudEl.hidden = false;
       }
       startPerfMs = performance.now() - seconds * 1000;
+      nextHapticIdx = spacedHaptics.findIndex((c) => c.time > seconds);
+      if (nextHapticIdx < 0) nextHapticIdx = spacedHaptics.length;
       if (seconds >= timeline.totalDuration) {
         finaleShown = true;
         finaleEl.hidden = false;
