@@ -17,6 +17,7 @@ export interface SongDefinition {
   shortLabel: string;
   emoji: string;
   vibe: string;
+  bpm: number;
   primaryYouTubeId: string | null;
   fallbackYouTubeId: string | null;
   startSec: number;
@@ -41,6 +42,7 @@ export const SONGS: Record<SongId, SongDefinition> = {
     shortLabel: 'SB19 • Memories',
     emoji: '🎵',
     vibe: 'Default emotional NYE',
+    bpm: 118,
     primaryYouTubeId: 'qlklEF_fySU',
     fallbackYouTubeId: 'ccb_-47G2xo',
     startSec: 50,
@@ -51,6 +53,7 @@ export const SONGS: Record<SongId, SongDefinition> = {
     shortLabel: 'SB19 • Shooting for the Stars',
     emoji: '✨',
     vibe: 'Inspiring 2027 dreams',
+    bpm: 122,
     primaryYouTubeId: 'vkzu7s20TAU',
     fallbackYouTubeId: 'qlklEF_fySU',
     startSec: 46,
@@ -61,6 +64,7 @@ export const SONGS: Record<SongId, SongDefinition> = {
     shortLabel: 'SB19 • MAPA',
     emoji: '💛',
     vibe: 'Pamilya & OFW anthem',
+    bpm: 78,
     primaryYouTubeId: 'DDyr3DbTPtk',
     fallbackYouTubeId: 'xIfWCE2ESuo',
     startSec: 55,
@@ -71,6 +75,7 @@ export const SONGS: Record<SongId, SongDefinition> = {
     shortLabel: 'ULTI AGAD 🔥',
     emoji: '🔥',
     vibe: 'Viral TikTok hype',
+    bpm: 132,
     primaryYouTubeId: 'nYco9PZrNn4',
     fallbackYouTubeId: 'DpzPkt2T3kw',
     startSec: 24,
@@ -81,6 +86,7 @@ export const SONGS: Record<SongId, SongDefinition> = {
     shortLabel: 'Hev Abi • Geng Geng',
     emoji: '😎',
     vibe: 'Pinoy hip-hop chill',
+    bpm: 96,
     primaryYouTubeId: 'YYWJj2ImR30',
     fallbackYouTubeId: null,
     startSec: 38,
@@ -91,6 +97,7 @@ export const SONGS: Record<SongId, SongDefinition> = {
     shortLabel: 'O Side Mafia • Get Low',
     emoji: '🔊',
     vibe: 'Geng geng party',
+    bpm: 108,
     primaryYouTubeId: 'cGxb2w-EsOg',
     fallbackYouTubeId: null,
     startSec: 32,
@@ -101,6 +108,7 @@ export const SONGS: Record<SongId, SongDefinition> = {
     shortLabel: 'Budots 2026 🕺',
     emoji: '🎉',
     vibe: 'Kalye midnight party',
+    bpm: 138,
     primaryYouTubeId: 'GUvkBn2W24k',
     fallbackYouTubeId: null,
     startSec: 28,
@@ -111,6 +119,7 @@ export const SONGS: Record<SongId, SongDefinition> = {
     shortLabel: 'Cup of Joe • Multo',
     emoji: '🎸',
     vibe: 'OPM feels',
+    bpm: 94,
     primaryYouTubeId: 'YGNOrGlYSmk',
     fallbackYouTubeId: null,
     startSec: 48,
@@ -121,6 +130,7 @@ export const SONGS: Record<SongId, SongDefinition> = {
     shortLabel: 'Fireworks SFX',
     emoji: '🎆',
     vibe: 'No YouTube music',
+    bpm: 120,
     primaryYouTubeId: null,
     fallbackYouTubeId: null,
     startSec: 0,

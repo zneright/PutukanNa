@@ -252,8 +252,16 @@ describe('Canvas renderer, 8-shell PyroMusical engine, banner-free guarantee & W
 
     const sampleTimes = [
       0.3, 1.15, 2.3, 3.1, 3.7, 4.1, 4.6, 5.8, 7.8, 11.0, 13.1, 14.2, 16.0, 18.0,
-      20.0, 22.0, 24.5, 26.5, 29.0, 31.8, 32.8, 33.8, 34.8, 36.5,
+      20.0, 22.0, 24.5, 26.5, 29.0, 30.8, 32.0, 33.2, 34.4, 36.5,
     ];
+
+    // Also render Pure PyroMusical mode (recap OFF) to cover sweepingWave & pyroDrop!
+    const pureCfg = sanitizeGreetingConfig({
+      ...cfg,
+      recap: false,
+      song: 'ulti',
+    });
+    const pureTl = buildShowTimeline(pureCfg);
 
     for (const [w, h] of viewports) {
       const mock = createMockCanvasContext();
@@ -265,8 +273,13 @@ describe('Canvas renderer, 8-shell PyroMusical engine, banner-free guarantee & W
         expect(mock.getSaveDepth()).toBe(0);
       }
 
+      for (const t of [13.5, 15.0, 16.8, 18.5, 21.0, 25.0, 27.0]) {
+        renderShowFrame(mock.ctx, w, h, pureCfg, pureTl, t);
+        expect(mock.getSaveDepth()).toBe(0);
+      }
+
       expect(mock.getNanErrors()).toEqual([]);
-      expect(mock.getDrawOps()).toBeGreaterThan(800);
+      expect(mock.getDrawOps()).toBeGreaterThan(1000);
 
       // Strict banner-removal guarantee!
       const allText = mock.getDrawnTexts().join(' | ').toUpperCase();

@@ -234,8 +234,19 @@ export function renderReelsMontage(
   ctx.fillText('For You', frameW * 0.6, 29);
   ctx.fillRect(frameW * 0.54, 38, frameW * 0.12, 2.5);
 
-  // 3. Official TikTok Right-Side Action Rail (Heart, Comments, Share, Spinning Vinyl)
+  // 3. Official TikTok Right-Side Action Rail (Avatar, Heart + Floating Likes, Comments, Share, Spinning Vinyl)
   const railX = frameW - 24;
+  // Floating animated hearts rising off the red TikTok heart!
+  for (let h = 0; h < 3; h++) {
+    const hp = (dt * 1.15 + h * 0.34) % 1;
+    const hx = railX + Math.sin(hp * 6 + h * 2) * 8;
+    const hy = frameH * 0.5 - hp * 46;
+    ctx.fillStyle = `rgba(254, 44, 85, ${((1 - hp) * 0.85).toFixed(3)})`;
+    ctx.font = `700 ${Math.round(12 + (1 - hp) * 5)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('♥', hx, hy);
+  }
+
   const railItems = [
     { icon: '♥', label: active.card.likes, color: '#ff2c55', y: frameH * 0.5 },
     { icon: '💬', label: active.card.comments, color: '#ffffff', y: frameH * 0.6 },

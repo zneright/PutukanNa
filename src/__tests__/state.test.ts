@@ -99,6 +99,7 @@ describe('URL state codec, 9 songs, 30-clip selection & Messenger sharing', () =
       to: 'Kuya Jay',
       from: 'Pamilya sa Pinas',
       song: 'mapa',
+      recap: true,
       clips: [16, 15, 21, 22, 23, 29],
     });
     const url = new URL(buildShareUrl(cfg, 'https://putukanna.vercel.app/'));

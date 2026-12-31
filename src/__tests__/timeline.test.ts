@@ -48,6 +48,8 @@ describe('Versions, 30 zero-politics 2026 clips, 9 songs & PyroMusical timeline'
     expect(SONG_ORDER).toHaveLength(9);
     for (const sid of SONG_ORDER) {
       const song = SONGS[sid];
+      expect(song.bpm).toBeGreaterThanOrEqual(60);
+      expect(song.bpm).toBeLessThanOrEqual(160);
       if (sid === 'none') {
         expect(song.primaryYouTubeId).toBeNull();
       } else {
@@ -99,24 +101,26 @@ describe('Versions, 30 zero-politics 2026 clips, 9 songs & PyroMusical timeline'
     }
   });
 
-  it('builds a choreographed 8-shell PyroMusical timeline with 1.75s clips and contiguous acts', () => {
+  it('builds a BPM-synced 12-shell PyroMusical timeline with 1.5s Wrapped Meme Cards when recap is ON', () => {
     const cfg = sanitizeGreetingConfig({
       ...createDefaultConfig('pamilya'),
       to: 'Mama',
       recap: true,
+      song: 'sb19',
       clips: [...DEFAULT_CLIP_INDICES],
     });
     const tl = buildShowTimeline(cfg);
 
+    expect(tl.bpm).toBe(118);
     expect(tl.recapSlides).toHaveLength(DEFAULT_CLIP_INDICES.length);
-    expect(tl.recapSlides[0].end - tl.recapSlides[0].start).toBeCloseTo(1.75, 2);
+    expect(tl.recapSlides[0].end - tl.recapSlides[0].start).toBeCloseTo(1.5, 2);
     expect(tl.totalDuration).toBeGreaterThanOrEqual(33);
     expect(tl.totalDuration).toBeLessThanOrEqual(38);
     expect(tl.countdownBeats.map((b) => b.number)).toEqual([5, 4, 3, 2, 1]);
     expect(tl.textFireworks[0].text).toBe('MAMA');
     expect(tl.textFireworks[1].text).toBe('2027');
 
-    // Verify all 8 PyroMusical shell types appear in the show choreography!
+    // Verify all 12 PyroMusical shell styles appear in the choreography!
     const stylesUsed = new Set(tl.fireworks.map((f) => f.style));
     for (const style of [
       'brocade',
@@ -127,6 +131,10 @@ describe('Versions, 30 zero-politics 2026 clips, 9 songs & PyroMusical timeline'
       'star',
       'crackle',
       'fanMine',
+      'doubleRing',
+      'sweepingWave',
+      'goldCurtain',
+      'strobePeony',
     ] as const) {
       expect(stylesUsed.has(style)).toBe(true);
     }
@@ -140,16 +148,21 @@ describe('Versions, 30 zero-politics 2026 clips, 9 songs & PyroMusical timeline'
     expect(tl.acts.finale.end).toBe(tl.totalDuration);
   });
 
-  it('compacts timeline cleanly when recap is turned off', () => {
+  it('builds a dedicated 6.6s Manila Bay PyroMusical Drop when in Pure PyroMusical mode (recap OFF)', () => {
     const cfg = sanitizeGreetingConfig({
       ...createDefaultConfig('general'),
       to: 'Kaibigan',
+      song: 'ulti',
       recap: false,
     });
     const tl = buildShowTimeline(cfg);
+    expect(tl.bpm).toBe(132);
     expect(tl.recapSlides).toHaveLength(0);
-    expect(tl.totalDuration).toBeGreaterThanOrEqual(19);
-    expect(tl.totalDuration).toBeLessThanOrEqual(23);
+    expect(tl.acts.pyroDrop.end - tl.acts.pyroDrop.start).toBeCloseTo(6.6, 2);
+    expect(tl.acts.hirit.end).toBe(tl.acts.pyroDrop.start);
+    expect(tl.acts.pyroDrop.end).toBe(tl.acts.message.start);
+    expect(tl.totalDuration).toBeGreaterThanOrEqual(26);
+    expect(tl.totalDuration).toBeLessThanOrEqual(30);
   });
 
   it('merges custom TikTok & YouTube clips ahead of selected catalog clips up to max 10', () => {

@@ -7,6 +7,70 @@ export interface StreetRenderOptions {
   t: number;
   timeline: ShowTimeline;
   skyFlash: number; // 0..1 brightness from nearby fireworks
+  tintRgb?: [number, number, number];
+}
+
+/**
+ * Sweeping Manila Bay / MOA PyroMusical Concert Searchlights synced to song BPM!
+ */
+export function renderConcertSpotlights(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  t: number,
+  bpm: number,
+  tintRgb: [number, number, number],
+  boost: number
+) {
+  const groundY = height * 0.92;
+  const beatRate = (bpm / 60) * 0.5;
+  const beatPulse = 0.72 + 0.28 * Math.abs(Math.sin(t * beatRate * Math.PI));
+  const [r, g, b] = tintRgb;
+
+  const beams = [
+    { x: 0.14, baseAng: 0.24, amp: 0.26, phase: 0.0, col: [250, 204, 21] as [number, number, number] },
+    { x: 0.38, baseAng: -0.1, amp: 0.24, phase: 1.4, col: [56, 189, 248] as [number, number, number] },
+    { x: 0.62, baseAng: 0.1, amp: 0.24, phase: 2.7, col: [244, 114, 182] as [number, number, number] },
+    { x: 0.86, baseAng: -0.24, amp: 0.26, phase: 4.1, col: [r, g, b] as [number, number, number] },
+  ];
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  const beamLen = Math.hypot(width * 0.5, height) * 0.92;
+  const spread = Math.max(26, width * 0.068);
+
+  for (const beam of beams) {
+    const ox = width * beam.x;
+    const ang = -Math.PI / 2 + beam.baseAng + Math.sin(t * beatRate * 1.1 + beam.phase) * beam.amp;
+    const ex = ox + Math.cos(ang) * beamLen;
+    const ey = groundY + Math.sin(ang) * beamLen;
+    const px = -Math.sin(ang) * spread;
+    const py = Math.cos(ang) * spread;
+
+    const alpha = (0.08 + boost * 0.09) * beatPulse;
+    const grad = ctx.createLinearGradient(ox, groundY, ex, ey);
+    grad.addColorStop(
+      0,
+      `rgba(${beam.col[0]}, ${beam.col[1]}, ${beam.col[2]}, ${(alpha * 1.45).toFixed(3)})`
+    );
+    grad.addColorStop(
+      0.55,
+      `rgba(${beam.col[0]}, ${beam.col[1]}, ${beam.col[2]}, ${(alpha * 0.55).toFixed(3)})`
+    );
+    grad.addColorStop(1, `rgba(${beam.col[0]}, ${beam.col[1]}, ${beam.col[2]}, 0)`);
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(ox - 5, groundY);
+    ctx.lineTo(ex - px, ey - py);
+    ctx.lineTo(ex + px, ey + py);
+    ctx.lineTo(ox + 5, groundY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
 }
 
 interface FloatingLantern {
@@ -561,17 +625,25 @@ export function renderPinoyStreet(
     drawParol(ctx, px, py, unit * (width < 520 ? 0.56 : 0.5), t, idx * 1.7);
   });
 
-  // Sidewalk fountain fireworks during Midnight burst & Grand Finale!
+  // Sidewalk fountain fireworks during Midnight burst, PyroMusical Drop & Grand Finale!
   const midnightFountain =
     t >= timeline.midnightTime - 0.1 && t <= timeline.acts.countdown.end + 1.8
       ? clamp01((t - timeline.midnightTime + 0.1) * 3) *
         clamp01((timeline.acts.countdown.end + 1.8 - t) * 1.2)
       : 0;
+  const pyroDropFountain =
+    timeline.acts.pyroDrop.end > timeline.acts.pyroDrop.start &&
+    t >= timeline.acts.pyroDrop.start &&
+    t <= timeline.acts.pyroDrop.end
+      ? clamp01((t - timeline.acts.pyroDrop.start) * 2.5) *
+        clamp01((timeline.acts.pyroDrop.end - t) * 2.0) *
+        0.92
+      : 0;
   const finaleFountain =
     t >= timeline.acts.finale.start - 0.1
       ? clamp01((t - timeline.acts.finale.start + 0.1) * 2.5)
       : 0;
-  const fountainPower = Math.max(midnightFountain, finaleFountain);
+  const fountainPower = Math.max(midnightFountain, pyroDropFountain, finaleFountain);
   if (fountainPower > 0.02) {
     drawGroundFountain(ctx, width * 0.09, groundY, unit, t, fountainPower);
     drawGroundFountain(ctx, width * 0.72, groundY, unit, t + 0.37, fountainPower);
@@ -580,20 +652,54 @@ export function renderPinoyStreet(
   // Street Videoke machine
   drawVideokeMachine(ctx, width * 0.85, groundY, unit, t);
 
-  // Foreground road strip
-  ctx.fillStyle = '#050816';
+  // Foreground road / Manila Bay water shimmer reflecting active firework bursts!
+  const [tr, tg, tb] = opts.tintRgb ?? [254, 224, 128];
+  const roadGrad = ctx.createLinearGradient(0, groundY, 0, height);
+  roadGrad.addColorStop(0, '#070b1e');
+  roadGrad.addColorStop(1, '#030510');
+  ctx.fillStyle = roadGrad;
   ctx.fillRect(0, groundY, width, height - groundY);
-  ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
+
+  // Colored horizontal firework reflection ripples on wet street / bay edge
+  const reflAlpha = 0.14 + skyFlash * 0.34;
+  const reflGrad = ctx.createLinearGradient(width * 0.1, groundY, width * 0.9, groundY);
+  reflGrad.addColorStop(0, `rgba(${tr}, ${tg}, ${tb}, 0)`);
+  reflGrad.addColorStop(0.5, `rgba(${tr}, ${tg}, ${tb}, ${reflAlpha.toFixed(3)})`);
+  reflGrad.addColorStop(1, `rgba(${tr}, ${tg}, ${tb}, 0)`);
+  ctx.fillStyle = reflGrad;
+  const roadH = Math.max(8, height - groundY);
+  for (let row = 0; row < 4; row++) {
+    const ry = groundY + 3 + row * (roadH * 0.22);
+    const waveShift = Math.sin(t * 4.2 + row * 1.7) * 16;
+    ctx.fillRect(width * 0.08 + waveShift, ry, width * 0.84, Math.max(1.5, 2.6 - row * 0.4));
+  }
+
+  // Subtle BPM-reactive concert horizon beat bars along the ground edge
+  const beatHz = (timeline.bpm / 60) * Math.PI;
+  const barCount = width < 480 ? 18 : 30;
+  const barStep = width / barCount;
+  ctx.fillStyle = `rgba(${tr}, ${tg}, ${tb}, ${(0.22 + skyFlash * 0.28).toFixed(3)})`;
+  for (let i = 0; i < barCount; i++) {
+    const lvl = 0.25 + 0.75 * Math.abs(Math.sin(t * beatHz + i * 0.55));
+    const bh = 2 + lvl * (4 + skyFlash * 6);
+    ctx.fillRect(i * barStep + 2, groundY - bh, Math.max(2, barStep - 4), bh);
+  }
+
+  ctx.strokeStyle = `rgba(${tr}, ${tg}, ${tb}, ${(0.28 + skyFlash * 0.35).toFixed(3)})`;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(0, groundY);
   ctx.lineTo(width, groundY);
   ctx.stroke();
 
-  // Jumping Pinoy silhouettes ("talon para tumangkad!") with handheld sparklers!
+  // Jumping Pinoy silhouettes synced to song BPM ("talon para tumangkad!") with sparklers!
   const isCountdown = t < timeline.acts.countdown.end;
   const isMidnightBurst =
     t >= timeline.midnightTime - 0.15 && t <= timeline.acts.countdown.end + 1.5;
+  const isPyroDrop =
+    timeline.acts.pyroDrop.end > timeline.acts.pyroDrop.start &&
+    t >= timeline.acts.pyroDrop.start &&
+    t <= timeline.acts.pyroDrop.end;
   const isFinale = t >= timeline.acts.finale.start - 0.3;
 
   const people = [
@@ -605,11 +711,11 @@ export function renderPinoyStreet(
   ];
 
   people.forEach((p, idx) => {
-    let energy = 0.26;
-    let freq = 2.6;
-    if (isMidnightBurst || isFinale) {
+    let energy = 0.28;
+    let freq = (timeline.bpm / 60) * Math.PI * 0.6;
+    if (isMidnightBurst || isFinale || isPyroDrop) {
       energy = 1.0;
-      freq = 6.5;
+      freq = (timeline.bpm / 60) * Math.PI;
     } else if (isCountdown) {
       const prog = clamp01(t / timeline.midnightTime);
       energy = 0.35 + prog * 0.65;
@@ -630,7 +736,7 @@ export function renderPinoyStreet(
       jumpH,
       arms,
       skyFlash,
-      p.sparkler && (isCountdown || isMidnightBurst || isFinale),
+      p.sparkler && (isCountdown || isMidnightBurst || isPyroDrop || isFinale),
       t,
       idx * 3.1
     );

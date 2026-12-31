@@ -3,8 +3,12 @@ import { PALETTES } from '../data/versions';
 import { renderShowCards } from './cards';
 import { computeCameraImpact, renderAllFireworks } from './fireworks';
 import { mulberry32 } from './prng';
-import { renderFloatingLanterns, renderPinoyStreet } from './streetScene';
-import type { ShowTimeline } from './timeline';
+import {
+  renderConcertSpotlights,
+  renderFloatingLanterns,
+  renderPinoyStreet,
+} from './streetScene';
+import type { FireworkCue, ShowTimeline } from './timeline';
 
 interface StarPoint {
   x: number;
@@ -157,10 +161,15 @@ export function renderShowFrame(
   height: number,
   config: GreetingConfig,
   timeline: ShowTimeline,
-  t: number
+  t: number,
+  extraBursts?: FireworkCue[]
 ) {
   const palette = PALETTES[config.palette];
-  const impact = computeCameraImpact(t, timeline.fireworks, timeline.textFireworks);
+  const allBursts =
+    extraBursts && extraBursts.length > 0
+      ? [...timeline.fireworks, ...extraBursts]
+      : timeline.fireworks;
+  const impact = computeCameraImpact(t, allBursts, timeline.textFireworks);
 
   ctx.save();
 
@@ -188,13 +197,13 @@ export function renderShowFrame(
       height * 0.28,
       Math.max(width, height) * 0.72
     );
-    wash.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(impact.flash * 0.2).toFixed(3)})`);
+    wash.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${(impact.flash * 0.22).toFixed(3)})`);
     wash.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
     ctx.fillStyle = wash;
     ctx.fillRect(-12, -12, width + 24, height + 24);
   }
 
-  // 2. Twinkling night stars + glowing rising Pinoy sky lanterns!
+  // 2. Twinkling night stars, BPM-synced MOA concert searchlights & floating lanterns!
   for (const s of STAR_FIELD) {
     const twinkle = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
     ctx.fillStyle = `rgba(255, 252, 235, ${twinkle.toFixed(3)})`;
@@ -203,31 +212,48 @@ export function renderShowFrame(
     ctx.fill();
   }
 
+  const isConcertPeak =
+    t >= timeline.midnightTime &&
+    (t < timeline.acts.countdown.end + 1.5 ||
+      (t >= timeline.acts.pyroDrop.start && t <= timeline.acts.pyroDrop.end) ||
+      t >= timeline.acts.finale.start);
+
+  renderConcertSpotlights(
+    ctx,
+    width,
+    height,
+    t,
+    timeline.bpm,
+    impact.tintRgb,
+    isConcertPeak ? 1.0 : impact.flash * 0.7
+  );
+
   renderFloatingLanterns(ctx, width, height, t);
 
-  // 3. PyroMusical 8-shell fireworks & sky-writing name bursts with silky persistence trails
+  // 3. PyroMusical 12-shell fireworks & sky-writing name bursts with silky persistence trails
   drawFireworksWithTrails(
     ctx,
     width,
     height,
     t,
-    timeline.fireworks,
+    allBursts,
     timeline.textFireworks,
     palette,
     timeline.totalDuration,
     'show'
   );
 
-  // 4. Pinoy neighborhood street (parols, fairy lights, fountain, sparklers, videoke, jumping crowd)
+  // 4. Pinoy neighborhood street + bay/road firework reflections + BPM horizon beat bars
   renderPinoyStreet(ctx, {
     width,
     height,
     t,
     timeline,
     skyFlash: impact.flash,
+    tintRgb: impact.tintRgb,
   });
 
-  // 5. Synchronized show acts (Countdown, Name sky, Hirit, 2026 Video Clips, Message, Finale)
+  // 5. Synchronized show acts (Countdown, Name sky, Hirit, Optional 60fps Wrapped Meme Cards, Message, Finale)
   renderShowCards(ctx, config, timeline, t, width, height);
 
   ctx.restore();
@@ -256,6 +282,16 @@ export function renderCoverFrame(
     ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  renderConcertSpotlights(
+    ctx,
+    width,
+    height,
+    ambientT,
+    timeline.bpm,
+    [254, 224, 128],
+    0.35
+  );
 
   renderFloatingLanterns(ctx, width, height, ambientT);
 

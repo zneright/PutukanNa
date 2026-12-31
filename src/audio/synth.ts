@@ -282,35 +282,57 @@ function scheduleFireworkSound(
     sub.stop(burst + 0.3);
   }
 
-  if (fw.style === 'fanMine') {
-    for (let r = 0; r < 7; r++) {
-      const rt = burst + r * 0.065;
+  if (fw.style === 'fanMine' || fw.style === 'sweepingWave') {
+    const shots = fw.style === 'sweepingWave' ? 9 : 7;
+    const step = fw.style === 'sweepingWave' ? 0.1 : 0.065;
+    for (let r = 0; r < shots; r++) {
+      const rt = burst + r * step;
       const popSrc = ctx.createBufferSource();
       popSrc.buffer = noiseBuffer;
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = 1100 + r * 260;
-      bp.Q.value = 1.8;
+      bp.frequency.value = 1000 + r * 240;
+      bp.Q.value = 1.9;
       const pg = ctx.createGain();
       pg.gain.setValueAtTime(0.0001, rt);
       pg.gain.linearRampToValueAtTime(0.18 * fw.volume, rt + 0.01);
-      pg.gain.exponentialRampToValueAtTime(0.0001, rt + 0.14);
+      pg.gain.exponentialRampToValueAtTime(0.0001, rt + 0.16);
       popSrc.connect(bp);
       bp.connect(pg);
-      connectWithPan(ctx, pg, dest, 0.15 + (r / 6) * 0.7);
+      connectWithPan(ctx, pg, dest, 0.12 + (r / Math.max(1, shots - 1)) * 0.76);
       popSrc.start(rt);
-      popSrc.stop(rt + 0.16);
+      popSrc.stop(rt + 0.18);
     }
+  } else if (fw.style === 'goldCurtain') {
+    const sizzleSrc = ctx.createBufferSource();
+    sizzleSrc.buffer = noiseBuffer;
+    sizzleSrc.loop = true;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(3400, burst);
+    hp.frequency.exponentialRampToValueAtTime(1600, burst + 1.8);
+    hp.Q.value = 1.4;
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.0001, burst);
+    sg.gain.linearRampToValueAtTime(0.12 * fw.volume, burst + 0.15);
+    sg.gain.exponentialRampToValueAtTime(0.0001, burst + 1.85);
+    sizzleSrc.connect(hp);
+    hp.connect(sg);
+    sg.connect(dest);
+    sizzleSrc.start(burst);
+    sizzleSrc.stop(burst + 1.9);
   } else if (
     fw.style === 'crackle' ||
     fw.style === 'chrysanthemum' ||
     fw.style === 'crossette' ||
     fw.style === 'kamuro' ||
-    fw.style === 'brocade'
+    fw.style === 'brocade' ||
+    fw.style === 'strobePeony' ||
+    fw.style === 'doubleRing'
   ) {
     const rng = mulberry32(fw.seed ^ 0x9e3779b9);
     const pops =
-      fw.style === 'crackle'
+      fw.style === 'crackle' || fw.style === 'strobePeony'
         ? 10
         : fw.style === 'crossette'
           ? 8
@@ -318,7 +340,10 @@ function scheduleFireworkSound(
             ? 7
             : 5;
     const baseDelay = fw.style === 'crossette' ? 0.38 : 0.16;
-    const spreadTime = fw.style === 'kamuro' || fw.style === 'brocade' ? 0.92 : 0.62;
+    const spreadTime =
+      fw.style === 'kamuro' || fw.style === 'brocade' || fw.style === 'strobePeony'
+        ? 0.96
+        : 0.62;
     for (let i = 0; i < pops; i++) {
       const pt = burst + baseDelay + rng() * spreadTime;
       const popSrc = ctx.createBufferSource();

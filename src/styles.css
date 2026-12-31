@@ -238,6 +238,7 @@ textarea {
   from {
     transform: rotate(-4deg);
   }
+
   to {
     transform: rotate(4deg);
   }
@@ -358,6 +359,7 @@ textarea {
     grid-template-columns: 348px minmax(0, 1fr);
     gap: 28px;
   }
+
   .phone-column {
     position: sticky;
     top: 30px;
@@ -450,6 +452,7 @@ textarea {
   from {
     transform: scale(1.05) translateY(0);
   }
+
   to {
     transform: scale(1.13) translateY(-4px);
   }
@@ -495,10 +498,12 @@ textarea {
 }
 
 @keyframes blinkDot {
+
   0%,
   100% {
     opacity: 1;
   }
+
   50% {
     opacity: 0.28;
   }
@@ -838,7 +843,7 @@ textarea {
 }
 
 .night-label-row span:first-child,
-.night-field > span,
+.night-field>span,
 .night-sub-label {
   font-family: var(--font-display);
   font-size: 0.82rem;
@@ -955,10 +960,12 @@ textarea {
   height: 55%;
   animation-delay: 0s;
 }
+
 .song-eq i:nth-child(2) {
   height: 100%;
   animation-delay: 0.18s;
 }
+
 .song-eq i:nth-child(3) {
   height: 70%;
   animation-delay: 0.36s;
@@ -968,6 +975,7 @@ textarea {
   from {
     transform: scaleY(0.35);
   }
+
   to {
     transform: scaleY(1);
   }
@@ -1021,10 +1029,12 @@ textarea {
     background: var(--sun);
     transform: scale(0.99);
   }
+
   50% {
     background: #ffffff;
     transform: scale(1.015);
   }
+
   100% {
     transform: scale(1);
   }
@@ -1091,8 +1101,70 @@ textarea {
 }
 
 /* ===========================
-   TIKTOK × YT WRAPPED MEME PICKER
+   SHOW MODE SWITCHER (PURE PYROMUSICAL vs + 2026 MEME CARDS)
 =========================== */
+.show-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 520px) {
+  .show-mode-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.show-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 14px;
+  border-radius: 22px;
+  border: 2.5px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(22, 19, 38, 0.22);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.show-mode-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--ink);
+}
+
+.show-mode-btn.is-active {
+  background: var(--lime);
+  transform: translateY(-2px) rotate(-0.6deg);
+  box-shadow: 0 5px 0 var(--ink), 0 0 0 3px var(--white), 0 0 0 5.5px var(--ink);
+}
+
+.show-mode-emoji {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.show-mode-btn strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.show-mode-btn span:last-child {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  line-height: 1.32;
+}
+
+.show-mode-btn.is-active span:last-child {
+  color: var(--ink);
+}
+
 .fiesta-toggle {
   display: flex;
   align-items: center;
@@ -1153,11 +1225,11 @@ textarea {
   transition: transform 0.18s ease;
 }
 
-.switch-input:checked + .switch-track {
+.switch-input:checked+.switch-track {
   background: var(--lime);
 }
 
-.switch-input:checked + .switch-track::after {
+.switch-input:checked+.switch-track::after {
   transform: translateX(22px);
 }
 
@@ -1296,12 +1368,10 @@ textarea {
   flex-direction: column;
   justify-content: space-between;
   padding: 7px;
-  background: linear-gradient(
-    to bottom,
-    rgba(10, 8, 22, 0.5) 0%,
-    rgba(10, 8, 22, 0.04) 38%,
-    rgba(10, 8, 22, 0.92) 100%
-  );
+  background: linear-gradient(to bottom,
+      rgba(10, 8, 22, 0.5) 0%,
+      rgba(10, 8, 22, 0.04) 38%,
+      rgba(10, 8, 22, 0.92) 100%);
 }
 
 .clip-pick-top {
@@ -1727,13 +1797,11 @@ textarea {
   flex-direction: column;
   justify-content: space-between;
   padding: 10px 12px 12px;
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.56) 0%,
-    rgba(0, 0, 0, 0) 20%,
-    rgba(0, 0, 0, 0) 56%,
-    rgba(0, 0, 0, 0.92) 100%
-  );
+  background: linear-gradient(to bottom,
+      rgba(0, 0, 0, 0.56) 0%,
+      rgba(0, 0, 0, 0) 20%,
+      rgba(0, 0, 0, 0) 56%,
+      rgba(0, 0, 0, 0.92) 100%);
   pointer-events: none;
 }
 
@@ -1869,13 +1937,11 @@ textarea {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: repeating-radial-gradient(
-    circle,
-    #14141c 0px,
-    #14141c 3px,
-    #2a2a38 4px,
-    #14141c 5px
-  );
+  background: repeating-radial-gradient(circle,
+      #14141c 0px,
+      #14141c 3px,
+      #2a2a38 4px,
+      #14141c 5px);
   border: 2px solid rgba(255, 255, 255, 0.35);
   display: flex;
   align-items: center;
@@ -1896,6 +1962,7 @@ textarea {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -2020,6 +2087,7 @@ textarea {
   0% {
     opacity: 0.72;
   }
+
   100% {
     opacity: 0;
   }
@@ -2352,10 +2420,12 @@ textarea {
 }
 
 @keyframes pulseTicket {
+
   0%,
   100% {
     transform: scale(1);
   }
+
   50% {
     transform: scale(1.028);
   }

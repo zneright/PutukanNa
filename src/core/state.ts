@@ -118,7 +118,7 @@ export function createDefaultConfig(version: VersionId = 'general'): GreetingCon
     hirit: def.defaultHirit,
     message: def.defaultMessage,
     palette: def.defaultPalette,
-    recap: true,
+    recap: false,
     song: 'sb19',
     clips: [...DEFAULT_CLIP_INDICES],
     tiktokIds: [],
