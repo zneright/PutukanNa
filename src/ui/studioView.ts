@@ -21,11 +21,7 @@ import {
   type FireworkCue,
   type ShowTimeline,
 } from '../engine/timeline';
-import {
-  buildGreetingMessage,
-  buildPersonalInviteText,
-  copyTextReliable,
-} from '../export/socialShare';
+import { copyTextReliable } from '../export/socialShare';
 import { openExportModal } from './exportModal';
 
 export interface StudioViewOptions {
@@ -279,33 +275,21 @@ export function mountStudioView(
               </div>
             </section>
 
-            <!-- Greeting link and personal message -->
+            <!-- Greeting link actions -->
             <section class="share-ticket" id="share-result" hidden>
               <div class="share-ticket-top">
                 <strong>🎉 HANDA NA ANG 2027 LINK MO!</strong>
                 <span class="share-ok-badge" id="share-status">READY ✓</span>
               </div>
 
-              <div class="messenger-preview-box">
-                <label class="msg-box-label" for="share-personal-message">
-                  💬 EDIT YOUR MESSAGE:
-                </label>
-                <textarea id="share-personal-message" rows="4" class="share-msg-area"></textarea>
-              </div>
-
               <div class="share-input-row">
                 <input type="text" readonly id="share-url-input" class="share-url-box" />
-              </div>
-
-              <div class="share-message-actions">
-                <button type="button" class="btn-poster btn-poster-dark" id="btn-copy-message-link">
-                  📋 Copy Message + Link
-                </button>
+                <button type="button" class="sticker-btn" id="btn-copy-link">COPY LINK</button>
               </div>
 
               <div class="share-quick-btns">
-                <button type="button" class="btn-poster btn-poster-dark" id="btn-open-link">
-                  👀 Buksan Link
+                <button type="button" class="btn-poster btn-poster-cyan" id="btn-download-video">
+                  ⬇ Download Video + Music
                 </button>
               </div>
             </section>
@@ -321,7 +305,7 @@ export function mountStudioView(
       <div class="floating-dock">
         <div class="floating-dock-inner">
           <button type="button" class="btn-poster btn-poster-dark dock-sm" id="btn-preview">▶ Play</button>
-          <button type="button" class="btn-poster btn-poster-fire dock-main" id="btn-generate">💬 Message + Link</button>
+          <button type="button" class="btn-poster btn-poster-fire dock-main" id="btn-generate">🔗 Get Link</button>
           <button type="button" class="btn-poster btn-poster-cyan dock-sm" id="btn-export-mp4">⬇ Video</button>
         </div>
       </div>
@@ -345,8 +329,6 @@ export function mountStudioView(
   const shareResult = container.querySelector<HTMLElement>('#share-result')!;
   const shareUrlInput =
     container.querySelector<HTMLInputElement>('#share-url-input')!;
-  const sharePersonalMessage =
-    container.querySelector<HTMLTextAreaElement>('#share-personal-message')!;
   const shareStatus = container.querySelector<HTMLElement>('#share-status')!;
 
   let cachedSafeConfig: GreetingConfig = sanitizeGreetingConfig(state);
@@ -601,7 +583,6 @@ export function mountStudioView(
     const safe = getSafeConfig();
     const url = buildShareUrl(safe);
     shareUrlInput.value = url;
-    sharePersonalMessage.value = buildGreetingMessage(safe);
     shareResult.hidden = false;
     shareResult.scrollIntoView({ behavior: 'smooth', block: 'center' });
     shareStatus.textContent = 'READY ✓';
@@ -616,23 +597,12 @@ export function mountStudioView(
     openShareTicket();
   });
 
-  container.querySelector('#btn-copy-message-link')?.addEventListener('click', async () => {
-    const text = buildPersonalInviteText(
-      sharePersonalMessage.value,
-      shareUrlInput.value
-    );
-    const ok = await copyTextReliable(text);
-    shareStatus.textContent = ok
-      ? 'MESSAGE + LINK COPIED ✓'
-      : 'COPY FAILED — SELECT & COPY';
+  container.querySelector('#btn-copy-link')?.addEventListener('click', async () => {
+    const ok = await copyTextReliable(shareUrlInput.value);
+    shareStatus.textContent = ok ? 'LINK COPIED ✓' : 'COPY FAILED — SELECT LINK';
   });
 
-  container.querySelector('#btn-open-link')?.addEventListener('click', () => {
-    const safe = getSafeConfig();
-    const url = buildShareUrl(safe);
-    window.history.pushState({}, '', url);
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  });
+  container.querySelector('#btn-download-video')?.addEventListener('click', launchExport);
 
   return () => {
     cancelAnimationFrame(rafId);

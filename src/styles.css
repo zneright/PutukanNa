@@ -1570,37 +1570,6 @@ textarea {
   flex: 1;
 }
 
-.share-message-actions .btn-poster {
-  width: 100%;
-  min-height: 44px;
-}
-
-.messenger-preview-box {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.msg-box-label {
-  font-family: var(--font-display);
-  font-size: 0.76rem;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.share-msg-area {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 2px solid var(--ink);
-  background: #ffffff;
-  color: var(--ink);
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.42;
-  resize: none;
-}
-
 .fiesta-footer {
   margin-top: 28px;
   text-align: center;

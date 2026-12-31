@@ -10,15 +10,10 @@ import {
   parseGreetingFromLocation,
   sanitizeGreetingConfig,
 } from '../core/state';
-import { SONG_ORDER, SONGS } from '../data/recap';
+import { SONG_ORDER } from '../data/recap';
 import { PALETTE_ORDER, VERSION_ORDER } from '../data/versions';
-import {
-  buildGreetingMessage,
-  buildInviteText,
-  buildPersonalInviteText,
-} from '../export/socialShare';
 
-describe('URL state codec, songs, and personal link messages', () => {
+describe('URL state codec and songs', () => {
   it('round-trips all 7 versions and all 9 songs cleanly with compact URL payloads', () => {
     VERSION_ORDER.forEach((version, idx) => {
       const song = SONG_ORDER[idx % SONG_ORDER.length];
@@ -114,38 +109,8 @@ describe('URL state codec, songs, and personal link messages', () => {
     expect(parseGreetingFromLocation('?g=broken', '')).toBeNull();
   });
 
-  it('creates clean filename slugs and a ready-to-send greeting with a music callout', () => {
+  it('creates clean filename slugs', () => {
     expect(makeSafeFilenameSlug('Ate Maria & Tropa!')).toBe('ate-maria-tropa');
     expect(makeSafeFilenameSlug('🎉🎆')).toBe('2027');
-
-    const cfg = sanitizeGreetingConfig({
-      to: 'Ate Maria',
-      from: 'Renz',
-      song: 'stars',
-    });
-    const text = buildInviteText(cfg, 'https://putukanna.vercel.app/?g=abc');
-    expect(text).toContain('Hindi ito utang');
-    expect(text).toContain('Ate Maria');
-    expect(text).toContain(SONGS.stars.label);
-    expect(text).toContain('https://putukanna.vercel.app/?g=abc');
-
-    const sfxCfg = sanitizeGreetingConfig({ to: 'Tropa', song: 'none' });
-    const sfxText = buildInviteText(
-      sfxCfg,
-      'https://putukanna.vercel.app/?g=xyz'
-    );
-    expect(sfxText).not.toContain('Turn volume up');
-
-    expect(buildGreetingMessage(cfg)).not.toContain(
-      'https://putukanna.vercel.app/?g=abc'
-    );
-  });
-
-  it('copies a personalized message with the link appended, or just the link when blank', () => {
-    const url = 'https://putukanna.vercel.app/?g=abc';
-    expect(buildPersonalInviteText('  Kita tayo sa New Year!  ', url)).toBe(
-      `Kita tayo sa New Year!\n${url}`
-    );
-    expect(buildPersonalInviteText('   ', url)).toBe(url);
   });
 });
