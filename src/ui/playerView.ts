@@ -95,15 +95,9 @@ export function mountPlayerView(
             : ''
         }
         <div class="fiesta-ticket">
-          <div class="ticket-notch ticket-notch-l" aria-hidden="true"></div>
-          <div class="ticket-notch ticket-notch-r" aria-hidden="true"></div>
-
           <div class="ticket-top-strip">
-            <span>MANILA NYE • 2027</span>
-            <span>NO. 01-01-27</span>
+            <div class="ticket-stamp">🎁 2027 WRAPPED • HINDI ITO UTANG</div>
           </div>
-
-          <div class="ticket-stamp">✓ CERTIFIED HINDI UTANG</div>
 
           <h1 class="ticket-headline">May nagpadala sa'yo.<br />Hindi ito utang.</h1>
 

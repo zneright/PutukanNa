@@ -57,13 +57,13 @@ const VERSION_POSTER_THEMES: Record<
   VersionId,
   { bg: string; ink: string; shadow: string }
 > = {
-  general: { bg: '#FFD426', ink: '#0D0C18', shadow: '#FF334B' },
-  pamilya: { bg: '#FF5A36', ink: '#FFF9EC', shadow: '#FFD426' },
-  barkada: { bg: '#7C3AED', ink: '#FFF9EC', shadow: '#00F2EA' },
-  jowa: { bg: '#FF4D8D', ink: '#FFF9EC', shadow: '#FFD426' },
-  single: { bg: '#00E5A3', ink: '#0D0C18', shadow: '#A855F7' },
-  katrabaho: { bg: '#FF9F1C', ink: '#0D0C18', shadow: '#00F2EA' },
-  ofw: { bg: '#2563EB', ink: '#FFF9EC', shadow: '#FFD426' },
+  general: { bg: '#FFE14D', ink: '#161326', shadow: '#FF543E' },
+  pamilya: { bg: '#FF543E', ink: '#FFFFFF', shadow: '#FFE14D' },
+  barkada: { bg: '#2D4BFF', ink: '#FFFFFF', shadow: '#C8F947' },
+  jowa: { bg: '#FF3E9D', ink: '#FFFFFF', shadow: '#FFE14D' },
+  single: { bg: '#C8F947', ink: '#161326', shadow: '#2D4BFF' },
+  katrabaho: { bg: '#FFA62B', ink: '#161326', shadow: '#2EE6A6' },
+  ofw: { bg: '#2EE6A6', ink: '#161326', shadow: '#2D4BFF' },
 };
 
 function escapeAttr(text: string): string {
@@ -124,8 +124,11 @@ export function mountStudioView(
     return `
       <button type="button" class="song-pill ${active}" data-song="${sid}">
         <span class="song-pill-top">
-          <span class="song-pill-emoji">${s.emoji}</span>
-          <strong>${escapeAttr(s.shortLabel)}</strong>
+          <span class="song-pill-head">
+            <span class="song-pill-emoji">${s.emoji}</span>
+            <strong>${escapeAttr(s.shortLabel)}</strong>
+          </span>
+          <span class="song-eq" aria-hidden="true"><i></i><i></i><i></i></span>
         </span>
         <span class="song-pill-vibe">${escapeAttr(s.vibe)}</span>
       </button>
@@ -155,7 +158,7 @@ export function mountStudioView(
   ).join('');
 
   const banderitasHtml = Array.from({ length: 18 }, (_, i) => {
-    const colors = ['#FFD426', '#FF334B', '#00F2EA', '#4ADE80', '#FF6B9D', '#A855F7'];
+    const colors = ['#FFE14D', '#FF543E', '#C8F947', '#2D4BFF', '#FF3E9D', '#2EE6A6'];
     return `<span class="flag-tri" style="--f-col:${colors[i % colors.length]}; --f-delay:${(i * 0.14).toFixed(2)}s"></span>`;
   }).join('');
 
@@ -165,24 +168,22 @@ export function mountStudioView(
 
       <div class="fiesta-shell">
         <header class="fiesta-hero">
-          <div class="hero-ticket-tag">
-            <span>MANILA NYE</span>
-            <span class="tag-sep">✦</span>
-            <span>9 VIRAL SONGS</span>
-            <span class="tag-sep">✦</span>
-            <span>30 TIKTOK MEME CLIPS</span>
+          <div class="wrapped-badges-row">
+            <span class="wrapped-pill wp-lime">🎉 2026 REWIND</span>
+            <span class="wrapped-pill wp-pink">📱 TIKTOK MEMES</span>
+            <span class="wrapped-pill wp-cobalt">🎆 FIREWORKS GIFT</span>
           </div>
           <h1 class="hero-title">
             <span class="hero-title-main">PUTUKAN NA!</span>
             <span class="hero-title-year">'27</span>
           </h1>
           <p class="hero-sub">
-            PyroMusical fireworks greeting with <strong>SB19, MAPA, ULTI AGAD &amp; Geng Geng</strong> soundtracks, <strong>30 official-style vertical 2026 TikTok memes</strong>, and instant Messenger / IG / FB Story sharing!
+            Gumawa ng nakakatuwang <strong>New Year Wrapped</strong> — may sariling soundtrack, viral 2026 TikTok memes, at pangalan nila sa langit!
           </p>
         </header>
 
         <div class="studio-workspace">
-          <!-- LEFT: REALISTIC 9:16 INTERACTIVE PHONE STAGE -->
+          <!-- LEFT: SLEEK 9:16 CREATOR PHONE PREVIEW -->
           <aside class="phone-column">
             <div class="phone-bezel">
               <div class="phone-notch" aria-hidden="true"></div>
@@ -190,12 +191,12 @@ export function mountStudioView(
                 <canvas id="studio-preview-canvas" class="phone-canvas"></canvas>
                 <div class="studio-real-video-host" id="studio-real-video-host" hidden></div>
                 <div class="phone-top-hud">
-                  <span class="live-pill"><span class="live-dot"></span> LIVE</span>
+                  <span class="live-pill"><span class="live-dot"></span> LIVE PREVIEW</span>
                   <span class="tap-sky-pill">✨ Tap sky!</span>
                 </div>
                 <div class="phone-mode-bar" id="stage-mode-tabs">
                   <button type="button" class="stage-tab is-active" data-mode="sky">🎆 Sky</button>
-                  <button type="button" class="stage-tab" data-mode="reels">▶ Clips</button>
+                  <button type="button" class="stage-tab" data-mode="reels">📱 Memes</button>
                   <button type="button" class="stage-tab" data-mode="hirit">💬 Hirit</button>
                 </div>
               </div>
@@ -205,18 +206,20 @@ export function mountStudioView(
             </div>
           </aside>
 
-          <!-- RIGHT: EDITORIAL FIESTA POSTER DECK -->
+          <!-- RIGHT: JOLLY WRAPPED STORY CARDS -->
           <form class="deck-column" id="studio-form" novalidate>
-            <!-- STEP 01: WHO & VIBE -->
-            <section class="poster-card poster-cream">
-              <div class="poster-kicker">
-                <span>🎟️ STEP 01 • NAME &amp; VIBE</span>
-                <span class="kicker-code">ZERO BANNERS IN SHOW</span>
+            <!-- CARD 1: WHO & VIBE -->
+            <section class="wrapped-card wrapped-card-who">
+              <div class="wrapped-card-head">
+                <div class="wrapped-card-title-group">
+                  <span class="wrapped-tag">✨ PART 1</span>
+                  <h2 class="wrapped-heading">Sino ang bida sa 2027?</h2>
+                </div>
               </div>
 
               <div class="ticket-inputs">
                 <label class="ink-field">
-                  <span>PARA KANINO? (SKY FIREWORKS) *</span>
+                  <span>Para kanino? (lalabas sa fireworks!) *</span>
                   <input
                     id="input-to"
                     type="text"
@@ -227,7 +230,7 @@ export function mountStudioView(
                   />
                 </label>
                 <label class="ink-field">
-                  <span>MULA KANINO? (OPTIONAL)</span>
+                  <span>Mula kanino? (optional)</span>
                   <input
                     id="input-from"
                     type="text"
@@ -239,7 +242,7 @@ export function mountStudioView(
               </div>
 
               <div class="vibe-header">
-                <span class="vibe-label">PUMILI NG PRESET VIBE (7 VERSIONS):</span>
+                <span class="vibe-label">Pick your New Year mood</span>
                 <span class="vibe-active-desc" id="version-desc">${VERSIONS[state.version].description}</span>
               </div>
 
@@ -248,16 +251,19 @@ export function mountStudioView(
               </div>
             </section>
 
-            <!-- STEP 02: 9-SONG SOUNDTRACK, HIRIT, MESSAGE & FIREWORKS COLORS -->
-            <section class="poster-card poster-night">
-              <div class="poster-kicker kicker-gold">
-                <span>🎇 STEP 02 • SOUNDTRACK, MESSAGE &amp; COLORS</span>
-                <button type="button" class="sticker-btn" id="surprise-btn">🎲 SURPRISE ME</button>
+            <!-- CARD 2: SOUNDTRACK, HIRIT, MESSAGE & COLORS -->
+            <section class="wrapped-card wrapped-card-sound">
+              <div class="wrapped-card-head">
+                <div class="wrapped-card-title-group">
+                  <span class="wrapped-tag wrapped-tag-cobalt">🎵 PART 2</span>
+                  <h2 class="wrapped-heading">Soundtrack &amp; Mensahe mo</h2>
+                </div>
+                <button type="button" class="sticker-btn" id="surprise-btn">🎲 Surprise Hirit</button>
               </div>
 
               <div class="song-picker-section">
                 <div class="night-label-row">
-                  <span>🎵 PUMILI NG SOUNDTRACK (9 CHOICES)</span>
+                  <span>Your 2027 Soundtrack</span>
                   <span class="song-active-tag" id="song-active-label">${escapeAttr(SONGS[state.song].label)}</span>
                 </div>
                 <div class="song-picker-grid" id="song-grid">
@@ -266,7 +272,7 @@ export function mountStudioView(
               </div>
 
               <label class="night-field">
-                <span>PAMATAY NA HIRIT</span>
+                <span>Pamatay na Hirit</span>
                 <textarea
                   id="input-hirit"
                   rows="2"
@@ -274,14 +280,14 @@ export function mountStudioView(
                   placeholder="Ilagay ang hirit mo..."
                 >${escapeAttr(state.hirit)}</textarea>
                 <div class="night-meta">
-                  <span>Click "Surprise Me" for random Pinoy banter</span>
+                  <span>Pindutin ang Surprise Hirit para sa random banat</span>
                   <span id="hirit-count">${state.hirit.length}/${FIELD_LIMITS.hirit}</span>
                 </div>
               </label>
 
               <div class="night-field">
                 <div class="night-label-row">
-                  <span>MENSAHE MO SA 2027 💌</span>
+                  <span>Mensahe mo para sa 2027 💌</span>
                   <button type="button" class="mini-pill-btn" id="msg-idea-btn">💡 Next Idea</button>
                 </div>
                 <textarea
@@ -291,30 +297,33 @@ export function mountStudioView(
                   placeholder="Happy New Year 2027..."
                 >${escapeAttr(state.message)}</textarea>
                 <div class="night-meta">
-                  <span>Shown on glowing lantern card before finale</span>
+                  <span>Lalabas bago ang grand finale fireworks</span>
                   <span id="msg-count">${state.message.length}/${FIELD_LIMITS.message}</span>
                 </div>
               </div>
 
               <div class="orb-section">
-                <span class="night-sub-label">8-SHELL PYROMUSICAL PALETTE</span>
+                <span class="night-sub-label">Kulay ng Fireworks</span>
                 <div class="orb-grid" id="palette-grid">
                   ${paletteOrbsHtml}
                 </div>
               </div>
             </section>
 
-            <!-- STEP 03: 30 VERTICAL 2026 TIKTOK MEMES (ZERO MUSIC VIDEOS, ZERO POLITICS!) -->
-            <section class="poster-card poster-tiktok">
-              <div class="poster-kicker kicker-cyan">
-                <span>📱 STEP 03 • 30 VIRAL 2026 TIKTOK MEMES (PICK OR RANDOM)</span>
-                <button type="button" class="mini-pill-btn mini-cyan" id="btn-peek-reels">▶ Preview TikTok</button>
+            <!-- CARD 3: 30 VERTICAL TIKTOK MEMES -->
+            <section class="wrapped-card wrapped-card-memes">
+              <div class="wrapped-card-head">
+                <div class="wrapped-card-title-group">
+                  <span class="wrapped-tag wrapped-tag-berry">📱 PART 3</span>
+                  <h2 class="wrapped-heading">Your 2026 TikTok Meme Feed</h2>
+                </div>
+                <button type="button" class="mini-pill-btn mini-cyan" id="btn-peek-reels">▶ Preview Feed</button>
               </div>
 
               <label class="fiesta-toggle">
                 <div>
-                  <strong>Official-Style 2026 TikTok Meme Feed (1.75s Best Shots)</strong>
-                  <span>Piliin hanggang ${MAX_SELECTED_CLIPS} viral vertical memes (Linda 719, Pitik Queen, Malupiton, Vice Ganda, Esnyr, 6-7 Kid, OIIA Cat at iba pa) o mag-Random!</span>
+                  <strong>Isama ang 2026 Viral TikTok Memes</strong>
+                  <span>Pumili hanggang ${MAX_SELECTED_CLIPS} paboritong memes o mag-Shuffle — parang sariling TikTok Wrapped!</span>
                 </div>
                 <input type="checkbox" id="toggle-recap" class="switch-input" ${
                   state.recap ? 'checked' : ''
@@ -324,12 +333,12 @@ export function mountStudioView(
 
               <div class="clip-picker-body" id="clip-picker-body" ${state.recap ? '' : 'hidden'}>
                 <div class="clip-actions-bar">
-                  <button type="button" class="clip-action-btn clip-action-hot" id="btn-rand-8">🎲 Random 8</button>
-                  <button type="button" class="clip-action-btn clip-action-hot" id="btn-rand-10">🎲 Random 10</button>
+                  <button type="button" class="clip-action-btn clip-action-hot" id="btn-rand-8">🎲 Shuffle 8</button>
+                  <button type="button" class="clip-action-btn clip-action-hot" id="btn-rand-10">🎲 Shuffle 10</button>
                   <button type="button" class="clip-action-btn" data-preset="pinoy">🇵🇭 Pinoy Viral</button>
-                  <button type="button" class="clip-action-btn" data-preset="comedy">😂 Pinoy Comedy</button>
-                  <button type="button" class="clip-action-btn" data-preset="relatable">🍲 Relatable PH</button>
-                  <button type="button" class="clip-action-btn" data-preset="global">🌍 Global TikTok</button>
+                  <button type="button" class="clip-action-btn" data-preset="comedy">😂 Comedy</button>
+                  <button type="button" class="clip-action-btn" data-preset="relatable">🍲 Relatable</button>
+                  <button type="button" class="clip-action-btn" data-preset="global">🌍 Global</button>
                 </div>
 
                 <div class="clip-cat-tabs" id="clip-cat-tabs">
@@ -345,14 +354,14 @@ export function mountStudioView(
 
                 <div class="tiktok-paster" id="tiktok-paster">
                   <div class="paster-head">
-                    <strong>➕ Add Your Own YouTube Shorts or TikTok Links (Optional)</strong>
-                    <span>Mag-paste ng YouTube Shorts o TikTok URL — isasama ito sa unahan ng 2026 clips!</span>
+                    <strong>➕ Magdagdag ng sariling TikTok o Shorts link</strong>
+                    <span>Optional: i-paste ang paborito mong video para isama sa unahan ng feed!</span>
                   </div>
                   <div class="paster-row">
                     <input
                       id="input-tiktok-url"
                       type="url"
-                      placeholder="https://youtube.com/shorts/... o tiktok.com/@user/video/..."
+                      placeholder="https://tiktok.com/@user/video/... o youtube.com/shorts/..."
                     />
                     <button type="button" class="sticker-btn sticker-cyan" id="btn-add-tiktok">+ Add</button>
                   </div>
@@ -363,7 +372,7 @@ export function mountStudioView(
 
               <div class="show-stats-strip">
                 <span id="duration-pill"></span>
-                <span>🔒 Zero database — stored in link</span>
+                <span>🔗 Private link only — no login needed</span>
               </div>
             </section>
 

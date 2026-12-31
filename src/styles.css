@@ -1,15 +1,24 @@
 :root {
-  --obsidian: #090812;
-  --ink: #0d0c18;
-  --cream: #fff8e8;
-  --cream-soft: #f5ebd4;
-  --gold: #ffd426;
-  --fire: #ff334b;
+  /* Jolly Spotify Wrapped × YT Recap × TikTok Wrapped Palette */
+  --paper: #fff7ea;
+  --paper-deep: #ffeed2;
+  --white: #ffffff;
+  --ink: #161326;
+  --ink-soft: #4e4968;
+  --obsidian: #090814;
+
+  --lime: #c8f947;
+  --sun: #ffe14d;
+  --coral: #ff543e;
+  --berry: #ff3e9d;
+  --cobalt: #2d4bff;
+  --mint: #2ee6a6;
   --cyan: #00f2ea;
-  --pink: #ff0050;
-  --text-light: #fffdf7;
-  --text-muted: #c8c5d9;
+  --pink: #fe2c55;
+  --gold: #ffd426;
+
   --font-display: 'Bricolage Grotesque', 'Fredoka', system-ui, sans-serif;
+  --font-round: 'Fredoka', 'Bricolage Grotesque', system-ui, sans-serif;
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
@@ -25,8 +34,8 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: var(--obsidian);
-  color: var(--text-light);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -43,7 +52,7 @@ textarea {
 }
 
 /* ===========================
-   POSTER BUTTONS
+   TACTILE WRAPPED BUTTONS
 =========================== */
 .btn-poster,
 .btn {
@@ -51,77 +60,79 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
+  min-height: 48px;
   padding: 11px 18px;
-  border-radius: 14px;
+  border-radius: 999px;
   border: 2.5px solid var(--ink);
   font-family: var(--font-display);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 800;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
 }
 
 .btn-poster:active,
 .btn:active {
-  transform: translate(2px, 2px);
+  transform: translate(2px, 2px) scale(0.98);
 }
 
 .btn-poster-fire,
 .btn-primary {
-  background: linear-gradient(135deg, #ffd426 0%, #ff6b2b 52%, #ff334b 100%);
-  color: var(--ink);
-  box-shadow: 4px 4px 0 var(--cream);
+  background: var(--coral);
+  color: #ffffff;
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 .btn-poster-fire:hover,
 .btn-primary:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--cream);
+  background: #ff4229;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
 }
 
 .btn-poster-cyan {
-  background: var(--cyan);
+  background: var(--lime);
   color: var(--ink);
-  box-shadow: 4px 4px 0 var(--pink);
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 .btn-poster-cyan:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--pink);
+  background: #d4ff5c;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
 }
 
 .btn-poster-dark,
 .btn-ghost {
-  background: #18162b;
-  color: var(--cream);
-  border-color: rgba(255, 248, 232, 0.35);
-  box-shadow: 3px 3px 0 rgba(255, 212, 38, 0.45);
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 .btn-poster-dark:hover,
 .btn-ghost:hover {
-  border-color: var(--gold);
+  background: var(--sun);
+  transform: translateY(-1px);
 }
 
 .btn-poster-messenger {
-  background: linear-gradient(135deg, #00b2ff 0%, #006aff 55%, #a033ff 100%);
+  background: linear-gradient(135deg, #00b2ff 0%, #006aff 55%, #9d38ff 100%);
   color: #ffffff;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 .btn-poster-ig {
-  background: linear-gradient(135deg, #feda75 0%, #fa7e1e 28%, #d62976 62%, #962fbf 100%);
+  background: linear-gradient(135deg, #feda75 0%, #fa7e1e 30%, #d62976 66%, #962fbf 100%);
   color: #ffffff;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 .btn-poster-fb {
   background: #1877f2;
   color: #ffffff;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 .btn-sm {
@@ -131,60 +142,73 @@ textarea {
 }
 
 .sticker-btn {
-  padding: 6px 13px;
+  padding: 7px 14px;
   border-radius: 999px;
   border: 2px solid var(--ink);
-  background: var(--gold);
+  background: var(--lime);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 0.8rem;
   font-weight: 800;
-  box-shadow: 3px 3px 0 var(--fire);
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.13s ease;
+}
+
+.sticker-btn:hover {
+  transform: translateY(-1px) rotate(-1deg);
+}
+
+.sticker-btn:active {
+  transform: translateY(2px);
+}
+
+.sticker-cyan {
+  background: var(--sun);
+}
+
+.mini-pill-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--ink);
   cursor: pointer;
   transition: transform 0.12s ease;
 }
 
-.sticker-btn:active {
-  transform: translate(2px, 2px);
-}
-
-.sticker-cyan {
-  background: var(--cyan);
-  box-shadow: 3px 3px 0 var(--pink);
-}
-
-.mini-pill-btn {
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(255, 248, 232, 0.35);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--cream);
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
+.mini-pill-btn:hover {
+  transform: translateY(-1px);
+  background: var(--sun);
 }
 
 .mini-pill-btn.mini-cyan {
-  border-color: var(--cyan);
-  color: var(--cyan);
+  background: var(--lime);
+  color: var(--ink);
 }
 
 /* ===========================
-   FIESTA PAGE & BANDERITAS
+   JOLLY WRAPPED PAGE SHELL
 =========================== */
 .fiesta-page {
   position: relative;
   min-height: 100dvh;
-  background-color: var(--obsidian);
+  background-color: var(--paper);
   background-image:
-    radial-gradient(circle at 12% 10%, rgba(255, 51, 75, 0.22), transparent 36%),
-    radial-gradient(circle at 88% 12%, rgba(0, 242, 234, 0.18), transparent 38%),
-    radial-gradient(circle at 50% 80%, rgba(255, 212, 38, 0.12), transparent 44%),
-    radial-gradient(rgba(255, 248, 232, 0.07) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
-  padding-bottom: 104px;
+    radial-gradient(circle at 8% 8%, rgba(255, 225, 77, 0.45) 0, transparent 28%),
+    radial-gradient(circle at 92% 10%, rgba(200, 249, 71, 0.42) 0, transparent 26%),
+    radial-gradient(circle at 86% 52%, rgba(255, 62, 157, 0.14) 0, transparent 30%),
+    radial-gradient(circle at 12% 76%, rgba(45, 75, 255, 0.12) 0, transparent 30%),
+    radial-gradient(rgba(22, 19, 38, 0.08) 1.2px, transparent 1.2px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 26px 26px;
+  padding-bottom: 112px;
 }
 
+/* Playful Fiesta × Wrapped Confetti Flags */
 .banderitas-bar {
   position: sticky;
   top: 0;
@@ -195,7 +219,7 @@ textarea {
   width: 100%;
   height: 22px;
   overflow: hidden;
-  border-top: 2px solid rgba(255, 248, 232, 0.35);
+  border-top: 3px solid var(--ink);
   pointer-events: none;
 }
 
@@ -206,9 +230,8 @@ textarea {
   background: var(--f-col);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: top center;
-  animation: swayFlag 2.6s ease-in-out infinite alternate;
+  animation: swayFlag 2.4s ease-in-out infinite alternate;
   animation-delay: var(--f-delay);
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
 }
 
 @keyframes swayFlag {
@@ -222,129 +245,159 @@ textarea {
 
 .fiesta-shell {
   width: 100%;
-  max-width: 1060px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 12px 14px 24px;
+  padding: 14px 14px 28px;
 }
 
-/* Editorial Poster Hero */
+/* Joyful Spotify × YT × TikTok Wrapped Hero */
 .fiesta-hero {
+  position: relative;
   text-align: center;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
+  padding: 14px 10px 4px;
 }
 
-.hero-ticket-tag {
+.wrapped-badges-row {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 14px;
-  border-radius: 999px;
-  background: var(--ink);
-  border: 1.5px solid var(--gold);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--gold);
-}
-
-.tag-sep {
-  color: var(--fire);
-}
-
-.hero-title {
-  margin: 10px 0 8px;
-  display: flex;
-  align-items: baseline;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
+  margin-bottom: 10px;
+}
+
+.wrapped-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
   font-family: var(--font-display);
-  line-height: 0.96;
-  letter-spacing: -0.04em;
+  font-size: 0.74rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.wp-lime {
+  background: var(--lime);
+  color: var(--ink);
+  transform: rotate(-2deg);
+}
+
+.wp-pink {
+  background: var(--berry);
+  color: #ffffff;
+  transform: rotate(1.5deg);
+}
+
+.wp-cobalt {
+  background: var(--cobalt);
+  color: #ffffff;
+  transform: rotate(-1deg);
+}
+
+.hero-title {
+  margin: 6px 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-family: var(--font-display);
+  line-height: 0.94;
+  letter-spacing: -0.045em;
 }
 
 .hero-title-main {
-  font-size: clamp(2.35rem, 10vw, 4.1rem);
+  font-size: clamp(2.55rem, 10.5vw, 4.45rem);
   font-weight: 800;
-  color: var(--cream);
-  text-shadow: 4px 4px 0 var(--fire), 7px 7px 0 rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--sun), 6px 6px 0 var(--coral);
 }
 
 .hero-title-year {
   display: inline-block;
-  padding: 2px 12px;
-  border-radius: 14px;
-  background: var(--gold);
+  padding: 5px 16px;
+  border-radius: 20px;
+  border: 3px solid var(--ink);
+  background: var(--lime);
   color: var(--ink);
-  font-size: clamp(1.7rem, 7vw, 2.75rem);
+  font-size: clamp(1.75rem, 7vw, 2.85rem);
   font-weight: 800;
-  transform: rotate(-4deg);
-  box-shadow: 4px 4px 0 var(--cyan);
+  transform: rotate(-5deg);
+  box-shadow: 5px 5px 0 var(--ink);
 }
 
 .hero-sub {
   margin: 10px auto 0;
   max-width: 520px;
-  font-size: 0.96rem;
-  color: var(--text-muted);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink-soft);
   line-height: 1.48;
 }
 
-/* Split Studio Layout: Sticky 9:16 Phone on Desktop, Top Phone on Mobile */
+.hero-sub strong {
+  color: var(--ink);
+  background: linear-gradient(transparent 62%, var(--sun) 62%);
+  padding: 0 3px;
+}
+
+/* Split Studio Layout */
 .studio-workspace {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 20px;
+  gap: 22px;
   align-items: start;
 }
 
 @media (min-width: 920px) {
   .studio-workspace {
-    grid-template-columns: 340px minmax(0, 1fr);
-    gap: 26px;
+    grid-template-columns: 348px minmax(0, 1fr);
+    gap: 28px;
   }
   .phone-column {
     position: sticky;
-    top: 32px;
+    top: 30px;
   }
 }
 
-/* Realistic Interactive 9:16 Phone Mockup */
+/* Sleek Champagne-White Creator Phone Mockup */
 .phone-bezel {
   margin: 0 auto;
   width: 100%;
-  max-width: 340px;
+  max-width: 348px;
   padding: 12px;
-  border-radius: 36px;
-  background: #141224;
-  border: 3px solid var(--cream);
-  box-shadow: 8px 8px 0 var(--gold), 0 24px 56px rgba(0, 0, 0, 0.65);
+  border-radius: 38px;
+  background: var(--white);
+  border: 3px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink), 14px 14px 0 var(--sun);
 }
 
 .phone-notch {
-  width: 84px;
+  width: 82px;
   height: 14px;
-  margin: 0 auto 8px;
+  margin: 0 auto 9px;
   border-radius: 999px;
-  background: #06050c;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--ink);
 }
 
 .phone-screen {
   position: relative;
   width: 100%;
-  height: 410px;
-  border-radius: 24px;
+  height: 418px;
+  border-radius: 26px;
   overflow: hidden;
-  background: #050819;
+  background: #08091a;
   cursor: crosshair;
-  border: 2px solid #06050c;
+  border: 2.5px solid var(--ink);
 }
 
 @media (min-width: 920px) {
   .phone-screen {
-    height: 485px;
+    height: 492px;
   }
 }
 
@@ -402,35 +455,6 @@ textarea {
   }
 }
 
-.studio-clip-caption {
-  position: absolute;
-  z-index: 4;
-  left: 10px;
-  right: 10px;
-  bottom: 54px;
-  padding: 9px 12px;
-  border-radius: 14px;
-  background: rgba(9, 8, 18, 0.86);
-  border: 1.5px solid var(--cyan);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  pointer-events: none;
-}
-
-.studio-clip-caption strong {
-  font-family: var(--font-display);
-  font-size: 0.88rem;
-  color: #ffffff;
-}
-
-.studio-clip-caption span {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1.25;
-}
-
 .phone-top-hud {
   position: absolute;
   z-index: 6;
@@ -447,12 +471,13 @@ textarea {
 .tap-sky-pill {
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(9, 8, 18, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  font-family: var(--font-mono);
+  background: rgba(22, 19, 38, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  font-family: var(--font-display);
   font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--cream);
+  font-weight: 800;
+  color: #ffffff;
 }
 
 .live-pill {
@@ -465,7 +490,7 @@ textarea {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--fire);
+  background: var(--lime);
   animation: blinkDot 1.1s infinite;
 }
 
@@ -475,12 +500,12 @@ textarea {
     opacity: 1;
   }
   50% {
-    opacity: 0.25;
+    opacity: 0.28;
   }
 }
 
 .tap-sky-pill {
-  color: var(--gold);
+  color: var(--sun);
 }
 
 .phone-mode-bar {
@@ -493,117 +518,179 @@ textarea {
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(9, 8, 18, 0.88);
-  border: 1.5px solid rgba(255, 248, 232, 0.24);
+  background: rgba(22, 19, 38, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
   max-width: calc(100% - 14px);
 }
 
 .stage-tab {
   border: none;
   background: transparent;
-  color: #cbd5e1;
-  padding: 6px 10px;
+  color: #e2e8f0;
+  padding: 6px 11px;
   border-radius: 999px;
-  font-size: 0.73rem;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .stage-tab.is-active {
-  background: var(--gold);
+  background: var(--lime);
   color: var(--ink);
 }
 
 .phone-play-cta {
   width: 100%;
-  margin-top: 10px;
-  min-height: 46px;
-  border-radius: 18px;
+  margin-top: 11px;
+  min-height: 48px;
+  border-radius: 999px;
   border: 2.5px solid var(--ink);
-  background: var(--fire);
-  color: var(--cream);
+  background: var(--coral);
+  color: #ffffff;
   font-family: var(--font-display);
   font-size: 0.92rem;
   font-weight: 800;
-  letter-spacing: 0.01em;
-  box-shadow: 0 4px 0 var(--gold);
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 0 var(--ink);
   cursor: pointer;
-  transition: transform 0.14s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.phone-play-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
 }
 
 .phone-play-cta:active {
   transform: translateY(2px);
 }
 
-/* Editorial Poster Deck Cards */
+/* ===========================
+   WRAPPED STORY DECK CARDS
+=========================== */
 .deck-column {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
   min-width: 0;
 }
 
-.poster-card {
-  border-radius: 26px;
-  padding: 20px 18px;
+.wrapped-card {
+  position: relative;
+  border-radius: 30px;
+  padding: 22px 20px;
   border: 3px solid var(--ink);
+  overflow: hidden;
 }
 
-.poster-cream {
-  background: var(--cream);
+/* Card 1: YouTube Recap Warm White & Sunshine Scallop */
+.wrapped-card-who {
+  background: var(--white);
   color: var(--ink);
-  box-shadow: 7px 7px 0 var(--gold);
+  box-shadow: 7px 7px 0 var(--ink);
 }
 
-.poster-night {
-  background: #131126;
-  color: var(--cream);
-  border-color: rgba(255, 248, 232, 0.25);
-  box-shadow: 7px 7px 0 var(--fire);
+.wrapped-card-who::before {
+  content: '';
+  position: absolute;
+  top: -42px;
+  right: -42px;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: var(--sun);
+  border: 3px solid var(--ink);
+  pointer-events: none;
 }
 
-.poster-tiktok {
-  background: #0d0c1a;
-  color: var(--cream);
-  border-color: var(--cyan);
-  box-shadow: 7px 7px 0 var(--pink);
+/* Card 2: Spotify Wrapped Electric Lime & Cobalt Pop */
+.wrapped-card-sound {
+  background: #f4ffcf;
+  color: var(--ink);
+  box-shadow: 7px 7px 0 var(--cobalt);
 }
 
-.poster-kicker {
+.wrapped-card-sound::before {
+  content: '';
+  position: absolute;
+  bottom: -48px;
+  right: -36px;
+  width: 140px;
+  height: 140px;
+  border-radius: 34% 66% 52% 48% / 44% 38% 62% 56%;
+  background: rgba(45, 75, 255, 0.14);
+  pointer-events: none;
+}
+
+/* Card 3: TikTok Wrapped Berry Blush & Mint Pop */
+.wrapped-card-memes {
+  background: #fff0f6;
+  color: var(--ink);
+  box-shadow: 7px 7px 0 var(--berry);
+}
+
+.wrapped-card-head {
+  position: relative;
+  z-index: 1;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  margin-bottom: 16px;
 }
 
-.kicker-code {
-  padding: 3px 9px;
+.wrapped-card-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wrapped-tag {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--gold);
+  border: 2px solid var(--ink);
+  background: var(--sun);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 800;
+  margin-bottom: 4px;
 }
 
-.kicker-gold {
-  color: var(--gold);
+.wrapped-tag-cobalt {
+  background: var(--cobalt);
+  color: #ffffff;
 }
 
-.kicker-cyan {
-  color: var(--cyan);
+.wrapped-tag-berry {
+  background: var(--berry);
+  color: #ffffff;
 }
 
-/* Cream Ticket Inputs */
+.wrapped-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.32rem, 4vw, 1.65rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  color: var(--ink);
+}
+
+/* Inputs */
 .ticket-inputs {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1fr;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 @media (min-width: 540px) {
@@ -619,53 +706,60 @@ textarea {
 }
 
 .ink-field span {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #4b4860;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink-soft);
 }
 
 .ink-field input {
   width: 100%;
-  padding: 12px 14px;
-  border-radius: 14px;
+  padding: 13px 15px;
+  border-radius: 18px;
   border: 2.5px solid var(--ink);
-  background: #ffffff;
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: 1.06rem;
+  font-size: 1.05rem;
   font-weight: 700;
   outline: none;
-  box-shadow: 3px 3px 0 rgba(13, 12, 24, 0.14);
+  box-shadow: 0 3px 0 rgba(22, 19, 38, 0.14);
+  transition: box-shadow 0.14s ease, background 0.14s ease;
 }
 
 .ink-field input:focus {
-  box-shadow: 4px 4px 0 var(--fire);
+  background: #ffffff;
+  box-shadow: 0 4px 0 var(--coral);
 }
 
-/* 7 Vivid Color-Blocked Vibe Poster Tiles */
+/* 7 Joyful Wrapped Mood Tiles */
 .vibe-header {
+  position: relative;
+  z-index: 1;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-bottom: 10px;
 }
 
 .vibe-label {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #4b4860;
-}
-
-.vibe-active-desc {
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 800;
   color: var(--ink);
 }
 
+.vibe-active-desc {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
 .vibe-strip {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -682,29 +776,29 @@ textarea {
   flex-direction: column;
   align-items: flex-start;
   gap: 3px;
-  padding: 12px;
-  border-radius: 16px;
+  padding: 13px 12px;
+  border-radius: 20px;
   border: 2.5px solid var(--ink);
   background: var(--vp-bg);
   color: var(--vp-ink);
   text-align: left;
   cursor: pointer;
-  box-shadow: 3px 3px 0 rgba(13, 12, 24, 0.25);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
 }
 
 .vibe-poster:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 5px 5px 0 var(--ink);
+  transform: translateY(-2px) rotate(-0.6deg);
+  box-shadow: 0 5px 0 var(--ink);
 }
 
 .vibe-poster.is-active {
-  transform: translate(-2px, -3px) rotate(-1deg);
-  box-shadow: 5px 5px 0 var(--ink), 0 0 0 3px var(--vp-shadow);
+  transform: translateY(-3px) rotate(-1.5deg) scale(1.02);
+  box-shadow: 0 6px 0 var(--ink), 0 0 0 3px var(--white), 0 0 0 5.5px var(--ink);
 }
 
 .vibe-emoji {
-  font-size: 1.45rem;
+  font-size: 1.5rem;
   line-height: 1;
   margin-bottom: 2px;
 }
@@ -720,29 +814,52 @@ textarea {
   font-size: 0.72rem;
   font-weight: 700;
   opacity: 0.88;
-  line-height: 1.25;
+  line-height: 1.24;
 }
 
-/* 9-Song Soundtrack Picker Grid */
+/* ===========================
+   SPOTIFY WRAPPED SOUNDTRACK CARDS
+=========================== */
 .song-picker-section {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
+  gap: 9px;
+  margin-bottom: 18px;
+}
+
+.night-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 16px;
+}
+
+.night-label-row span:first-child,
+.night-field > span,
+.night-sub-label {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink);
 }
 
 .song-active-tag {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--gold);
-  text-align: right;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--lime);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 
 .song-picker-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 9px;
 }
 
 @media (min-width: 560px) {
@@ -752,120 +869,171 @@ textarea {
 }
 
 .song-pill {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 9px 10px;
-  border-radius: 14px;
-  border: 2px solid rgba(255, 248, 232, 0.16);
-  background: #090814;
-  color: var(--cream);
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: 18px;
+  border: 2.5px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
-  transition: transform 0.13s ease, border-color 0.14s ease, background 0.14s ease;
+  box-shadow: 0 3px 0 rgba(22, 19, 38, 0.22);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
 }
 
 .song-pill:hover {
-  border-color: rgba(255, 212, 38, 0.55);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--ink);
 }
 
 .song-pill.is-active {
-  border-color: var(--gold);
-  background: rgba(255, 212, 38, 0.16);
-  box-shadow: 3px 3px 0 var(--gold);
+  background: var(--cobalt);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--ink);
 }
 
 .song-pill-top {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px;
+}
+
+.song-pill-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 800;
   line-height: 1.15;
 }
 
 .song-pill-emoji {
-  font-size: 0.92rem;
+  font-size: 0.96rem;
 }
 
 .song-pill-vibe {
-  font-size: 0.67rem;
-  color: var(--text-muted);
-  line-height: 1.2;
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  line-height: 1.22;
 }
 
+.song-pill.is-active .song-pill-vibe {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* Animated Spotify-style mini EQ bars on active track */
+.song-eq {
+  display: none;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.song-pill.is-active .song-eq {
+  display: inline-flex;
+}
+
+.song-eq i {
+  display: block;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--lime);
+  animation: eqBounce 0.7s ease-in-out infinite alternate;
+}
+
+.song-eq i:nth-child(1) {
+  height: 55%;
+  animation-delay: 0s;
+}
+.song-eq i:nth-child(2) {
+  height: 100%;
+  animation-delay: 0.18s;
+}
+.song-eq i:nth-child(3) {
+  height: 70%;
+  animation-delay: 0.36s;
+}
+
+@keyframes eqBounce {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Joyful Message & Hirit Inputs */
 .night-field {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-bottom: 14px;
 }
 
-.night-field > span,
-.night-label-row span,
-.night-sub-label {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-
-.night-label-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.poster-night textarea,
+.wrapped-card textarea,
 .paster-row input {
   width: 100%;
   padding: 12px 14px;
-  border-radius: 14px;
-  border: 2px solid rgba(255, 248, 232, 0.22);
-  background: #090814;
-  color: var(--cream);
-  font-size: 0.96rem;
-  line-height: 1.45;
+  border-radius: 18px;
+  border: 2.5px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.44;
   outline: none;
   resize: vertical;
+  box-shadow: 0 3px 0 rgba(22, 19, 38, 0.14);
 }
 
-.poster-night textarea:focus,
+.wrapped-card textarea:focus,
 .paster-row input:focus {
-  border-color: var(--gold);
+  box-shadow: 0 4px 0 var(--cobalt);
 }
 
 .night-meta {
   display: flex;
   justify-content: space-between;
   font-size: 0.74rem;
-  color: #9490b0;
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .pop-flash {
-  animation: popFlash 0.32s ease;
+  animation: popFlash 0.34s ease;
 }
 
 @keyframes popFlash {
   0% {
-    border-color: var(--cyan);
+    background: var(--sun);
     transform: scale(0.99);
   }
   50% {
-    border-color: var(--gold);
-    transform: scale(1.01);
+    background: #ffffff;
+    transform: scale(1.015);
   }
   100% {
     transform: scale(1);
   }
 }
 
+/* Fireworks Color Orbs */
 .orb-section {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -888,19 +1056,24 @@ textarea {
   align-items: center;
   gap: 9px;
   padding: 9px 11px;
-  border-radius: 14px;
-  border: 2px solid rgba(255, 248, 232, 0.16);
-  background: #0a0917;
-  color: var(--cream);
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
   cursor: pointer;
   text-align: left;
-  transition: transform 0.14s ease, border-color 0.15s ease;
+  box-shadow: 0 3px 0 rgba(22, 19, 38, 0.18);
+  transition: transform 0.13s ease, background 0.14s ease;
+}
+
+.orb-chip:hover {
+  transform: translateY(-1px);
 }
 
 .orb-chip.is-active {
-  border-color: var(--gold);
-  background: rgba(255, 212, 38, 0.14);
-  transform: translateY(-1px);
+  background: var(--sun);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 var(--ink);
 }
 
 .orb-sphere {
@@ -908,53 +1081,45 @@ textarea {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+  border: 2px solid var(--ink);
 }
 
 .orb-name {
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 800;
 }
 
-/* 2026 TikTok Meme Filmstrip */
+/* ===========================
+   TIKTOK × YT WRAPPED MEME PICKER
+=========================== */
 .fiesta-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  border: 2.5px solid var(--ink);
+  background: var(--white);
   cursor: pointer;
 }
 
 .fiesta-toggle strong {
   display: block;
+  font-family: var(--font-display);
   font-size: 0.94rem;
-  color: var(--cream);
+  font-weight: 800;
+  color: var(--ink);
 }
 
 .fiesta-toggle span {
   display: block;
   margin-top: 2px;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  line-height: 1.38;
-}
-
-.fiesta-toggle-sub {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px dashed rgba(255, 248, 232, 0.2);
-}
-
-.badge-off {
-  display: inline-block;
-  margin-left: 4px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(255, 0, 80, 0.22);
-  color: #ff80a8;
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  line-height: 1.36;
 }
 
 .switch-input {
@@ -967,103 +1132,101 @@ textarea {
 .switch-track {
   position: relative;
   flex-shrink: 0;
-  width: 48px;
+  width: 50px;
   height: 28px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  border: 2px solid var(--ink);
+  background: #e2e0ec;
   transition: background 0.18s ease;
 }
 
 .switch-track::after {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 22px;
-  height: 22px;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
+  border: 2px solid var(--ink);
   background: #ffffff;
   transition: transform 0.18s ease;
 }
 
 .switch-input:checked + .switch-track {
-  background: var(--cyan);
+  background: var(--lime);
 }
 
 .switch-input:checked + .switch-track::after {
-  transform: translateX(20px);
-  background: var(--ink);
+  transform: translateX(22px);
 }
 
-/* 30-Clip Interactive Selector Grid */
 .clip-picker-body {
-  margin-top: 12px;
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
 
 .clip-actions-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 
 .clip-action-btn {
-  padding: 6px 11px;
+  padding: 7px 12px;
   border-radius: 999px;
-  border: 1.5px solid rgba(0, 242, 234, 0.45);
-  background: rgba(0, 242, 234, 0.1);
-  color: var(--cream);
+  border: 2px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
   font-family: var(--font-display);
   font-size: 0.76rem;
   font-weight: 800;
+  box-shadow: 0 3px 0 var(--ink);
   cursor: pointer;
-  transition: transform 0.12s ease, background 0.14s ease;
+  transition: transform 0.12s ease, background 0.13s ease;
 }
 
 .clip-action-btn:hover {
-  background: rgba(0, 242, 234, 0.22);
+  background: var(--sun);
   transform: translateY(-1px);
 }
 
 .clip-action-hot {
-  background: var(--gold);
+  background: var(--lime);
   color: var(--ink);
-  border-color: var(--ink);
-  box-shadow: 2px 2px 0 var(--pink);
 }
 
 .clip-action-hot:hover {
-  background: #ffe052;
+  background: #d8ff66;
 }
 
 .clip-cat-tabs {
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding: 2px 0 4px;
   -webkit-overflow-scrolling: touch;
 }
 
 .clip-cat-tab {
   flex: 0 0 auto;
-  padding: 5px 11px;
+  padding: 6px 12px;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 248, 232, 0.2);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-muted);
-  font-size: 0.73rem;
-  font-weight: 700;
+  border: 2px solid var(--ink);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .clip-cat-tab.is-active {
-  background: var(--cyan);
-  color: var(--ink);
-  border-color: var(--cyan);
-  font-weight: 800;
+  background: var(--ink);
+  color: var(--lime);
 }
 
 .clip-select-bar {
@@ -1072,22 +1235,23 @@ textarea {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.71rem;
-  color: var(--cyan);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--ink);
 }
 
 .clip-select-hint {
-  color: var(--gold);
+  color: var(--berry);
 }
 
 .clip-catalog-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  max-height: 360px;
+  gap: 9px;
+  max-height: 375px;
   overflow-y: auto;
-  padding: 2px 4px 4px 2px;
+  padding: 3px 4px 6px 2px;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -1099,23 +1263,23 @@ textarea {
 
 .clip-pick-card {
   position: relative;
-  height: 122px;
-  border-radius: 14px;
+  height: 132px;
+  border-radius: 18px;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.18);
-  background: #141226;
+  border: 2.5px solid var(--ink);
+  background: #18162b;
   cursor: pointer;
-  transition: transform 0.13s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  box-shadow: 0 3px 0 rgba(22, 19, 38, 0.25);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
 .clip-pick-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 5px 0 var(--ink);
 }
 
 .clip-pick-card.is-selected {
-  border-color: var(--cyan);
-  box-shadow: 0 0 0 2px var(--pink);
+  box-shadow: 0 0 0 3px var(--lime), 0 0 0 5.5px var(--ink);
 }
 
 .clip-pick-card img {
@@ -1134,9 +1298,9 @@ textarea {
   padding: 7px;
   background: linear-gradient(
     to bottom,
-    rgba(6, 6, 16, 0.52) 0%,
-    rgba(6, 6, 16, 0.05) 38%,
-    rgba(6, 6, 16, 0.92) 100%
+    rgba(10, 8, 22, 0.5) 0%,
+    rgba(10, 8, 22, 0.04) 38%,
+    rgba(10, 8, 22, 0.92) 100%
   );
 }
 
@@ -1154,17 +1318,16 @@ textarea {
   height: 22px;
   padding: 0 7px;
   border-radius: 999px;
-  background: rgba(9, 8, 18, 0.78);
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  color: var(--cream);
-  font-family: var(--font-mono);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: 0.68rem;
   font-weight: 800;
 }
 
 .clip-order-badge.is-on {
-  background: var(--cyan);
-  border-color: var(--ink);
+  background: var(--lime);
   color: var(--ink);
 }
 
@@ -1172,11 +1335,11 @@ textarea {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 1.5px solid var(--gold);
-  background: rgba(9, 8, 18, 0.85);
-  color: var(--gold);
-  font-size: 0.68rem;
-  font-weight: 800;
+  border: 2px solid var(--ink);
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 0.66rem;
+  font-weight: 900;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1184,23 +1347,23 @@ textarea {
 }
 
 .clip-preview-btn:hover {
-  background: var(--gold);
-  color: var(--ink);
+  background: var(--coral);
+  color: #ffffff;
 }
 
 .clip-pick-handle {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-family: var(--font-body);
+  font-size: 0.63rem;
   font-weight: 700;
-  color: var(--cyan);
+  color: var(--lime);
   margin-bottom: 1px;
 }
 
 .clip-pick-bottom strong {
   display: block;
   font-family: var(--font-display);
-  font-size: 0.76rem;
+  font-size: 0.77rem;
   line-height: 1.15;
   color: #ffffff;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
@@ -1208,24 +1371,26 @@ textarea {
 
 /* Custom Real TikTok Link Paster */
 .tiktok-paster {
-  margin-top: 14px;
-  padding: 13px;
-  border-radius: 16px;
-  background: rgba(0, 242, 234, 0.06);
-  border: 1.5px dashed rgba(0, 242, 234, 0.42);
+  margin-top: 6px;
+  padding: 13px 14px;
+  border-radius: 20px;
+  background: var(--white);
+  border: 2px dashed var(--ink);
 }
 
 .paster-head strong {
   display: block;
+  font-family: var(--font-display);
   font-size: 0.86rem;
-  color: var(--cyan);
+  color: var(--ink);
 }
 
 .paster-head span {
   display: block;
   margin-top: 2px;
-  font-size: 0.75rem;
-  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .paster-row {
@@ -1245,7 +1410,8 @@ textarea {
   margin: 6px 0 0;
   min-height: 0;
   font-size: 0.74rem;
-  color: var(--gold);
+  font-weight: 700;
+  color: var(--coral);
 }
 
 .paster-chips {
@@ -1261,18 +1427,19 @@ textarea {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(255, 0, 80, 0.2);
-  border: 1px solid var(--pink);
-  font-family: var(--font-mono);
+  background: var(--sun);
+  border: 2px solid var(--ink);
+  font-family: var(--font-display);
   font-size: 0.72rem;
-  color: #ffffff;
+  font-weight: 800;
+  color: var(--ink);
 }
 
 .tt-chip-del {
   border: none;
   background: transparent;
-  color: #ffb3c9;
-  font-weight: 800;
+  color: var(--coral);
+  font-weight: 900;
   cursor: pointer;
   padding: 0 2px;
 }
@@ -1280,27 +1447,28 @@ textarea {
 .show-stats-strip {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 2px dashed rgba(22, 19, 38, 0.16);
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--ink-soft);
 }
 
 /* Generated Share Ticket */
 .share-ticket {
-  border-radius: 22px;
-  padding: 18px;
-  background: var(--cream);
+  border-radius: 28px;
+  padding: 20px;
+  background: var(--sun);
   color: var(--ink);
   border: 3px solid var(--ink);
-  box-shadow: 7px 7px 0 var(--cyan);
+  box-shadow: 7px 7px 0 var(--ink);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
 
 .share-ticket-top {
@@ -1309,16 +1477,18 @@ textarea {
   align-items: center;
   gap: 8px;
   font-family: var(--font-display);
+  font-size: 1.05rem;
 }
 
 .share-ok-badge {
-  padding: 3px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
-  background: #16a34a;
-  color: #ffffff;
-  font-family: var(--font-mono);
+  border: 2px solid var(--ink);
+  background: var(--lime);
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .share-input-row {
@@ -1329,13 +1499,13 @@ textarea {
 .share-url-box {
   flex: 1;
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 10px 13px;
+  border-radius: 14px;
   border: 2px solid var(--ink);
   background: #ffffff;
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.77rem;
 }
 
 .share-quick-btns {
@@ -1355,21 +1525,22 @@ textarea {
 }
 
 .msg-box-label {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #4b4860;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--ink);
 }
 
 .share-msg-area {
   width: 100%;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 2px solid var(--ink);
   background: #ffffff;
   color: var(--ink);
-  font-size: 0.8rem;
-  line-height: 1.4;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.42;
   resize: none;
 }
 
@@ -1386,11 +1557,12 @@ textarea {
 }
 
 .fiesta-footer {
-  margin-top: 26px;
+  margin-top: 28px;
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: #8b87a8;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink-soft);
 }
 
 /* Sticky Floating Bottom Action Dock */
@@ -1400,8 +1572,8 @@ textarea {
   right: 0;
   bottom: 0;
   z-index: 40;
-  padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
-  background: linear-gradient(to top, rgba(9, 8, 18, 0.98) 65%, rgba(9, 8, 18, 0));
+  padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: linear-gradient(to top, rgba(255, 247, 234, 0.98) 65%, rgba(255, 247, 234, 0));
   pointer-events: none;
 }
 
@@ -1413,15 +1585,14 @@ textarea {
   grid-template-columns: auto 1fr auto;
   gap: 8px;
   padding: 8px;
-  border-radius: 20px;
-  background: rgba(16, 14, 32, 0.94);
-  backdrop-filter: blur(14px);
-  border: 2px solid rgba(255, 248, 232, 0.25);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+  border-radius: 999px;
+  background: var(--white);
+  border: 3px solid var(--ink);
+  box-shadow: 0 8px 0 var(--ink), 0 18px 34px rgba(22, 19, 38, 0.16);
 }
 
 .dock-sm {
-  padding: 10px 14px;
+  padding: 10px 15px;
   font-size: 0.86rem;
 }
 
@@ -1430,7 +1601,7 @@ textarea {
 }
 
 /* ===========================
-   PLAYER VIEW & FIESTA TICKET COVER
+   PLAYER VIEW & JOLLY WRAPPED COVER
 =========================== */
 .player-shell {
   position: relative;
@@ -1447,8 +1618,7 @@ textarea {
   height: 100%;
 }
 
-/* Real >=200px visible corner mini-player so Chrome & YouTube NEVER throttle audio,
-   nearly invisible during normal playback & popping clear ONLY if mobile browser needs tap! */
+/* Visible >=200px corner iframe so Chrome never throttles audio; pops ONLY if mobile needs tap */
 .sb19-mini-player {
   position: fixed;
   right: 12px;
@@ -1458,7 +1628,7 @@ textarea {
   z-index: 12;
   border-radius: 14px;
   overflow: hidden;
-  border: 1.5px solid rgba(255, 212, 38, 0.4);
+  border: 2px solid var(--lime);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
   opacity: 0.06;
   transition: opacity 0.25s ease;
@@ -1468,7 +1638,7 @@ textarea {
 .sb19-mini-player.is-needs-tap {
   opacity: 0.98;
   z-index: 26;
-  border-color: var(--gold);
+  border-color: var(--sun);
   pointer-events: auto;
 }
 
@@ -1496,7 +1666,6 @@ textarea {
   transition: opacity 0.12s ease;
 }
 
-/* Keep mounted at real pixel size while pre-buffering so Chrome doesn't suspend iframes! */
 .real-video-stage.is-standby {
   opacity: 0.001;
   z-index: -1;
@@ -1527,7 +1696,6 @@ textarea {
   width: 100%;
   height: 100%;
   border: 0;
-  /* True vertical 9:16 Shorts need only light 1.16x trim — crisp full-bleed TikTok framing! */
   transform: scale(1.16);
   transform-origin: center center;
   opacity: 0;
@@ -1616,7 +1784,6 @@ textarea {
   background: #ffffff;
 }
 
-/* Official TikTok Right-Side Action Rail */
 .tt-side-rail {
   position: absolute;
   right: 9px;
@@ -1733,7 +1900,6 @@ textarea {
   }
 }
 
-/* Official TikTok Bottom-Left Info Stack */
 .tt-bottom-stack {
   display: flex;
   flex-direction: column;
@@ -1836,33 +2002,6 @@ textarea {
   background: #ffffff;
 }
 
-.rv-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.rv-title {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #ffffff;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
-}
-
-.rv-punchline {
-  padding: 8px 11px;
-  border-radius: 12px;
-  background: rgba(9, 10, 22, 0.88);
-  border: 2px solid var(--gold);
-  font-family: var(--font-display);
-  font-size: 0.92rem;
-  font-weight: 700;
-  line-height: 1.25;
-  color: #fef08a;
-  text-align: center;
-}
-
 .real-video-flash {
   position: absolute;
   inset: 0;
@@ -1878,13 +2017,14 @@ textarea {
 
 @keyframes cameraFlashCut {
   0% {
-    opacity: 0.78;
+    opacity: 0.72;
   }
   100% {
     opacity: 0;
   }
 }
 
+/* Player Top HUD */
 .hud-right {
   display: flex;
   align-items: center;
@@ -1894,21 +2034,21 @@ textarea {
 .hud-song-tag {
   pointer-events: auto;
   cursor: pointer;
-  padding: 6px 11px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(9, 8, 18, 0.78);
-  border: 1px solid rgba(255, 212, 38, 0.5);
-  color: #fef08a;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
+  background: rgba(22, 19, 38, 0.82);
+  border: 1.5px solid var(--lime);
+  color: var(--lime);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 
 .hud-song-tag.is-needs-tap {
-  background: var(--gold);
+  background: var(--lime);
   color: var(--ink);
   border-color: var(--ink);
-  box-shadow: 0 0 18px rgba(255, 212, 38, 0.75);
+  box-shadow: 0 0 18px rgba(200, 249, 71, 0.75);
   animation: pulseTicket 1.2s infinite ease-in-out;
 }
 
@@ -1931,7 +2071,7 @@ textarea {
 .hud-progress {
   width: 100%;
   height: 4px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.18);
   border-radius: 999px;
   overflow: hidden;
   margin-top: 8px;
@@ -1940,7 +2080,7 @@ textarea {
 .hud-progress-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, var(--gold), var(--fire), var(--cyan));
+  background: linear-gradient(90deg, var(--lime), var(--sun), var(--coral), var(--berry));
   transition: width 0.12s linear;
 }
 
@@ -1951,27 +2091,24 @@ textarea {
   margin-top: 10px;
 }
 
-.hud-pill,
-.hud-chip {
+.hud-pill {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 7px 13px;
   border-radius: 999px;
-  background: rgba(9, 8, 18, 0.78);
+  background: rgba(22, 19, 38, 0.8);
   backdrop-filter: blur(10px);
-  border: 1.5px solid rgba(255, 248, 232, 0.24);
-  color: var(--cream);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  font-family: var(--font-display);
   font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.hud-pill {
+  font-weight: 800;
   cursor: pointer;
 }
 
-/* Tactile Warm-Cream Manila Fiesta Admit-One Ticket Cover */
+/* Jolly Wrapped Unwrap Card Cover */
 .cover-overlay {
   position: fixed;
   inset: 0;
@@ -1980,132 +2117,153 @@ textarea {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(circle at 50% 35%, rgba(16, 12, 38, 0.42), rgba(6, 5, 14, 0.82));
+  background: radial-gradient(circle at 50% 35%, rgba(22, 19, 38, 0.36), rgba(9, 8, 20, 0.8));
 }
 
 .cover-back-btn {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 14px);
   left: 14px;
-  padding: 8px 14px;
+  padding: 8px 15px;
   border-radius: 999px;
-  border: 1.5px solid var(--cream);
-  background: var(--ink);
-  color: var(--cream);
+  border: 2.5px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--ink);
   cursor: pointer;
 }
 
 .fiesta-ticket {
   position: relative;
   width: 100%;
-  max-width: 400px;
-  padding: 22px 22px 20px;
-  border-radius: 26px;
-  background: var(--cream);
+  max-width: 404px;
+  padding: 24px 22px 20px;
+  border-radius: 32px;
+  background: var(--paper);
   color: var(--ink);
   border: 3px solid var(--ink);
-  box-shadow: 9px 9px 0 var(--gold), 0 28px 68px rgba(0, 0, 0, 0.7);
+  box-shadow: 9px 9px 0 var(--lime), 14px 14px 0 var(--ink);
   text-align: center;
+  overflow: hidden;
 }
 
-.ticket-notch {
+.fiesta-ticket::before {
+  content: '';
   position: absolute;
-  top: 54%;
-  width: 22px;
-  height: 22px;
+  top: -34px;
+  left: -34px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
-  background: #0d0b1e;
-  border: 3px solid var(--ink);
+  background: var(--sun);
+  border: 2.5px solid var(--ink);
+  pointer-events: none;
 }
 
-.ticket-notch-l {
-  left: -13px;
-}
-
-.ticket-notch-r {
-  right: -13px;
+.fiesta-ticket::after {
+  content: '';
+  position: absolute;
+  top: -26px;
+  right: -28px;
+  width: 82px;
+  height: 82px;
+  border-radius: 22px;
+  transform: rotate(22deg);
+  background: var(--berry);
+  border: 2.5px solid var(--ink);
+  pointer-events: none;
 }
 
 .ticket-top-strip {
+  position: relative;
+  z-index: 1;
   display: flex;
-  justify-content: space-between;
-  padding-bottom: 10px;
-  border-bottom: 2px dashed rgba(13, 12, 24, 0.25);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #5b5773;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .ticket-stamp {
+  position: relative;
+  z-index: 1;
   display: inline-block;
-  margin-top: 14px;
-  padding: 4px 12px;
-  border-radius: 8px;
-  border: 2px solid var(--fire);
-  color: var(--fire);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--lime);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
   transform: rotate(-2deg);
+  box-shadow: 0 3px 0 var(--ink);
 }
 
 .ticket-headline {
+  position: relative;
+  z-index: 1;
   margin: 12px 0 14px;
   font-family: var(--font-display);
-  font-size: clamp(1.65rem, 6.5vw, 2.15rem);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.7rem, 6.5vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
   color: var(--ink);
 }
 
 .ticket-recipient-box {
-  padding: 12px;
-  margin-bottom: 16px;
-  border-radius: 16px;
-  background: var(--cream-soft);
-  border: 2px solid var(--ink);
+  position: relative;
+  z-index: 1;
+  padding: 13px 14px;
+  margin-bottom: 14px;
+  border-radius: 22px;
+  background: var(--white);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px 0 var(--sun);
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
 .ticket-to-label {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: #5b5773;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--coral);
 }
 
 .ticket-to-name {
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1.42rem;
+  font-weight: 800;
   color: var(--ink);
 }
 
 .ticket-from-line {
   font-size: 0.82rem;
-  font-weight: 600;
-  color: #4b4860;
+  font-weight: 700;
+  color: var(--ink-soft);
 }
 
 /* Cover Ticket Live Preload Progress Bar */
 .ticket-preload {
+  position: relative;
+  z-index: 1;
   margin-bottom: 14px;
-  padding: 9px 11px;
-  border-radius: 13px;
-  background: rgba(13, 12, 24, 0.08);
-  border: 1.5px solid rgba(13, 12, 24, 0.22);
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--white);
+  border: 2px solid var(--ink);
   text-align: left;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background 0.2s ease;
 }
 
 .ticket-preload.is-ready {
-  background: rgba(22, 163, 74, 0.14);
-  border-color: #16a34a;
+  background: #ebffb5;
 }
 
 .ticket-preload-top {
@@ -2114,24 +2272,25 @@ textarea {
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.69rem;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
   color: var(--ink);
 }
 
 .ticket-preload-track {
   width: 100%;
-  height: 7px;
+  height: 8px;
   border-radius: 999px;
-  background: rgba(13, 12, 24, 0.15);
+  background: rgba(22, 19, 38, 0.12);
+  border: 1.5px solid var(--ink);
   overflow: hidden;
 }
 
 .ticket-preload-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--fire), var(--gold), #16a34a);
+  background: linear-gradient(90deg, var(--coral), var(--sun), var(--mint));
   transition: width 0.25s ease;
 }
 
@@ -2143,47 +2302,51 @@ textarea {
 }
 
 .preload-pill {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(13, 12, 24, 0.1);
-  color: #4b4860;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  font-weight: 700;
+  border: 1.5px solid rgba(22, 19, 38, 0.25);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 800;
 }
 
 .preload-pill.is-done {
-  background: rgba(22, 163, 74, 0.18);
-  color: #15803d;
+  background: var(--lime);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .ticket-open-btn {
+  position: relative;
+  z-index: 1;
   width: 100%;
   min-height: 54px;
   padding: 12px 16px;
-  border-radius: 16px;
+  border-radius: 999px;
   border: 2.5px solid var(--ink);
-  background: linear-gradient(135deg, #ffd426 0%, #ff5a36 60%, #ff334b 100%);
-  color: var(--ink);
+  background: var(--coral);
+  color: #ffffff;
   font-family: var(--font-display);
-  font-size: 1.02rem;
+  font-size: 1.04rem;
   font-weight: 800;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
   cursor: pointer;
-  animation: pulseTicket 1.9s infinite ease-in-out;
+  animation: pulseTicket 1.85s infinite ease-in-out;
 }
 
 .ticket-open-btn.is-loading {
-  background: #d9d3c2;
-  color: #5b5773;
-  box-shadow: 2px 2px 0 rgba(13, 12, 24, 0.35);
+  background: #e9e2d2;
+  color: var(--ink-soft);
+  box-shadow: 0 3px 0 rgba(22, 19, 38, 0.35);
   cursor: wait;
   animation: none;
 }
 
 .ticket-open-btn.is-syncing {
-  background: linear-gradient(135deg, #00f2ea 0%, #38bdf8 100%);
-  color: var(--ink);
+  background: var(--cobalt);
+  color: #ffffff;
   cursor: wait;
 }
 
@@ -2193,18 +2356,20 @@ textarea {
     transform: scale(1);
   }
   50% {
-    transform: scale(1.025);
+    transform: scale(1.028);
   }
 }
 
 .ticket-hint {
+  position: relative;
+  z-index: 1;
   margin: 12px 0 0;
   font-size: 0.78rem;
-  font-weight: 600;
-  color: #5b5773;
+  font-weight: 700;
+  color: var(--ink-soft);
 }
 
-/* Finale CTA Overlay */
+/* Finale CTA Overlay — Jolly Wrapped Pop Card */
 .finale-overlay {
   position: fixed;
   left: 0;
@@ -2228,13 +2393,13 @@ textarea {
 .finale-card {
   pointer-events: auto;
   width: 100%;
-  max-width: 420px;
-  padding: 15px;
-  border-radius: 24px;
-  background: rgba(13, 12, 24, 0.92);
-  backdrop-filter: blur(14px);
-  border: 2.5px solid var(--gold);
-  box-shadow: 6px 6px 0 var(--fire), 0 18px 46px rgba(0, 0, 0, 0.65);
+  max-width: 424px;
+  padding: 16px;
+  border-radius: 28px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 7px 7px 0 var(--lime), 0 20px 50px rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -2247,10 +2412,10 @@ textarea {
 }
 
 .finale-memes-label {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--cyan);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--ink);
 }
 
 .finale-memes-row {
@@ -2262,36 +2427,36 @@ textarea {
 
 .finale-meme-pill {
   flex: 0 0 auto;
-  padding: 5px 10px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(255, 0, 80, 0.22);
-  border: 1px solid var(--pink);
-  color: #ffffff;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: none;
+}
+
+.finale-meme-pill:hover {
+  background: var(--sun);
 }
 
 .finale-main-btn {
   width: 100%;
 }
 
-.finale-sub-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
 .finale-toast {
   margin: 0;
   text-align: center;
   font-size: 0.8rem;
-  color: var(--gold);
+  font-weight: 700;
+  color: var(--cobalt);
   word-break: break-all;
 }
 
 /* ===========================
-   EXPORT MODAL
+   EXPORT MODAL — JOLLY WRAPPED
 =========================== */
 .modal-backdrop {
   position: fixed;
@@ -2301,59 +2466,62 @@ textarea {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(5, 4, 12, 0.84);
+  background: rgba(22, 19, 38, 0.76);
   backdrop-filter: blur(8px);
 }
 
 .modal-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 404px;
   padding: 24px;
-  border-radius: 26px;
-  background: var(--cream);
+  border-radius: 30px;
+  background: var(--paper);
   color: var(--ink);
   border: 3px solid var(--ink);
-  box-shadow: 8px 8px 0 var(--cyan);
+  box-shadow: 8px 8px 0 var(--lime), 13px 13px 0 var(--ink);
   text-align: center;
 }
 
 .modal-badge {
   display: inline-block;
-  padding: 4px 12px;
+  padding: 5px 13px;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--cyan);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
+  border: 2px solid var(--ink);
+  background: var(--sun);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 
 .modal-title {
   margin: 12px 0 6px;
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: 1.5rem;
+  letter-spacing: -0.03em;
   color: var(--ink);
 }
 
 .modal-sub {
   margin: 0 0 18px;
   font-size: 0.88rem;
-  color: #4b4860;
+  font-weight: 600;
+  color: var(--ink-soft);
   line-height: 1.45;
 }
 
 .progress-track {
   width: 100%;
-  height: 12px;
+  height: 13px;
   border-radius: 999px;
-  background: rgba(13, 12, 24, 0.14);
+  background: var(--white);
   border: 2px solid var(--ink);
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--gold), var(--fire), var(--cyan));
+  background: linear-gradient(90deg, var(--coral), var(--sun), var(--lime));
   transition: width 0.14s ease;
 }
 
@@ -2361,10 +2529,10 @@ textarea {
   display: flex;
   justify-content: space-between;
   margin-top: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: #4b4860;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--ink-soft);
 }
 
 .modal-actions {

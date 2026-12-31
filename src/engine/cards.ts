@@ -204,7 +204,7 @@ export function renderShowCards(
   // ACT 2: Sky-name fireworks run completely unobstructed — ZERO version banners!
 
   // ==========================================
-  // ACT 3: CLEAN HIRIT QUOTE CARD (NO EDITION PILL!)
+  // ACT 3: JOLLY WRAPPED HIRIT STORY CARD (ZERO EDITION PILLS!)
   // ==========================================
   if (t >= timeline.acts.hirit.start && t < timeline.acts.hirit.end) {
     const dt = t - timeline.acts.hirit.start;
@@ -216,10 +216,11 @@ export function renderShowCards(
     ctx.translate(width * 0.5, safeCenterY);
     const sc = 0.86 + enter * 0.14;
     ctx.scale(sc, sc);
+    ctx.rotate(-0.018);
     ctx.globalAlpha = alpha;
 
     const cardW = maxCardW;
-    const padX = Math.max(24, cardW * 0.08);
+    const padX = Math.max(24, cardW * 0.085);
     const quoteFontSize = Math.max(
       20,
       Math.min(34, Math.round(minDim * (config.hirit.length > 95 ? 0.049 : 0.058)))
@@ -227,25 +228,43 @@ export function renderShowCards(
     ctx.font = `700 ${quoteFontSize}px "Fredoka", "Plus Jakarta Sans", sans-serif`;
     const wrapped = wrapLines(ctx, `“${config.hirit}”`, cardW - padX * 2);
     const lineH = quoteFontSize * 1.32;
-    const cardH = Math.max(150, wrapped.length * lineH + 64);
+    const cardH = Math.max(154, wrapped.length * lineH + 72);
 
-    ctx.shadowColor = versionDef.accentColor;
-    ctx.shadowBlur = 32;
-    const cardGrad = ctx.createLinearGradient(0, -cardH / 2, 0, cardH / 2);
-    cardGrad.addColorStop(0, 'rgba(18, 22, 54, 0.92)');
-    cardGrad.addColorStop(1, 'rgba(9, 10, 28, 0.95)');
-    ctx.fillStyle = cardGrad;
+    // Chunky Spotify-Wrapped hard graphic drop shadow in Acid Lime!
+    ctx.fillStyle = '#c8f947';
     ctx.beginPath();
-    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
+    ctx.roundRect(-cardW / 2 + 8, -cardH / 2 + 8, cardW, cardH, 28);
     ctx.fill();
-    ctx.shadowBlur = 0;
 
-    ctx.strokeStyle = versionDef.accentColor;
-    ctx.lineWidth = 2.6;
+    // Warm sunlit Fiesta Cream card body!
+    ctx.fillStyle = '#fff7ea';
+    ctx.beginPath();
+    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
+    ctx.fill();
+
+    // Playful geometric corner circle accents (clipped cleanly inside card)
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
+    ctx.clip();
+    ctx.fillStyle = '#ffe14d';
+    ctx.beginPath();
+    ctx.arc(-cardW / 2 + 12, -cardH / 2 + 12, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = versionDef.accentColor;
+    ctx.beginPath();
+    ctx.arc(cardW / 2 - 8, cardH / 2 - 8, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = '#161326';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
     ctx.stroke();
 
     ctx.font = `700 ${quoteFontSize}px "Fredoka", "Plus Jakarta Sans", sans-serif`;
-    ctx.fillStyle = '#fffbeb';
+    ctx.fillStyle = '#161326';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const startY = -((wrapped.length - 1) * lineH) / 2;
@@ -295,37 +314,37 @@ export function renderShowCards(
     const footerH = config.from ? 44 : 22;
     const cardH = Math.max(200, headerH + bodyBlockH + footerH + 30);
 
-    ctx.shadowColor = 'rgba(250, 204, 21, 0.58)';
-    ctx.shadowBlur = 34;
-    const grad = ctx.createLinearGradient(-cardW / 2, -cardH / 2, cardW / 2, cardH / 2);
-    grad.addColorStop(0, 'rgba(30, 22, 66, 0.94)');
-    grad.addColorStop(1, 'rgba(11, 13, 34, 0.96)');
-    ctx.fillStyle = grad;
+    // Chunky YouTube-Recap × Spotify-Wrapped Sunburst Note Card!
+    ctx.fillStyle = '#ffe14d';
     ctx.beginPath();
-    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 26);
+    ctx.roundRect(-cardW / 2 + 8, -cardH / 2 + 8, cardW, cardH, 28);
     ctx.fill();
-    ctx.shadowBlur = 0;
 
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 2.6;
+    ctx.fillStyle = '#fff7ea';
+    ctx.beginPath();
+    ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
+    ctx.fill();
+
+    ctx.strokeStyle = '#161326';
+    ctx.lineWidth = 3.2;
     ctx.stroke();
 
     const headerSize = Math.max(15, Math.min(22, Math.round(minDim * 0.038)));
-    ctx.font = `700 ${headerSize}px "Fredoka", "Plus Jakarta Sans", sans-serif`;
-    ctx.fillStyle = '#facc15';
+    ctx.font = `800 ${headerSize}px "Bricolage Grotesque", "Fredoka", sans-serif`;
+    ctx.fillStyle = '#ff543e';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`✨ ${config.to}`, 0, -cardH / 2 + 32, cardW - padX * 2);
 
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.34)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(22, 19, 38, 0.16)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(-cardW * 0.28, -cardH / 2 + 52);
-    ctx.lineTo(cardW * 0.28, -cardH / 2 + 52);
+    ctx.moveTo(-cardW * 0.34, -cardH / 2 + 52);
+    ctx.lineTo(cardW * 0.34, -cardH / 2 + 52);
     ctx.stroke();
 
     ctx.font = `600 ${bodySize}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#161326';
     const bodyStartY = -cardH / 2 + headerH + 24;
     msgLines.forEach((line, idx) => {
       ctx.fillText(line, 0, bodyStartY + idx * lineH);
@@ -333,8 +352,8 @@ export function renderShowCards(
 
     if (config.from) {
       const sigSize = Math.max(14, Math.min(20, Math.round(minDim * 0.034)));
-      ctx.font = `700 ${sigSize}px "Fredoka", "Plus Jakarta Sans", sans-serif`;
-      ctx.fillStyle = versionDef.accentColor;
+      ctx.font = `800 ${sigSize}px "Fredoka", "Plus Jakarta Sans", sans-serif`;
+      ctx.fillStyle = '#2d4bff';
       ctx.fillText(`— ${config.from}`, 0, cardH / 2 - 26, cardW - padX * 2);
     }
 
